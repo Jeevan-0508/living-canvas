@@ -37,3 +37,7 @@ The `evidence/` directory contains local visual captures from browser verificati
 ## Architecture
 
 See [`docs/architecture.md`](docs/architecture.md), [`docs/acceptance.md`](docs/acceptance.md) and [`docs/visual-refinement-log.md`](docs/visual-refinement-log.md).
+
+## Living Painting renderer
+
+KOI defaults to the interactive Canvas2D Living Painting mode. It uses a cached procedural pond bed, layered caustic ribbons, 42-sample deformable fish geometry, stable body pigments, translucent paired fins, scales, lily pads, flowers, surface glints and interactive ripples. Cinematic ASCII is now a hybrid overlay that retains underlying color and geometry; Pure ASCII remains character-only. The static Artwork mode is explicitly separate. Other gallery works retain their previous implementation. This renderer is a procedural illustration, not photorealistic fluid simulation. Browser visual quality and frame rate require further verification.

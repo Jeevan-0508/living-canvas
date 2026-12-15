@@ -127,3 +127,6 @@ input[type="range"] { width: 75px; accent-color: var(--accent); }
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* Living painting keeps the artwork dominant, without stretching its composition. */
+.exhibition{grid-template-columns:1fr;gap:12px;padding-top:22px}.artwork-copy{max-width:760px;padding-bottom:0}.artwork-copy h2{font-size:clamp(24px,3vw,40px);margin-bottom:8px}.artwork-copy h2 em{display:inline;margin-left:10px}.artwork-copy>p:last-child{font-size:14px}.stage{aspect-ratio:16/10;max-height:76vh}.stage.realistic #scene-canvas{display:block}.stage-hint{background:rgba(0,15,12,.35);padding:5px}.stage-caption{font-size:10px}

@@ -1,7 +1,8 @@
 import { createPondSimulation, stepPond, disturbPond, feedPond } from './sim/pond.js';
 import { createWaterRenderer } from './render/webgl.js';
 import { drawScene } from './render/scene.js';
-import { createAsciiRenderer } from './render/ascii.js';
+import { drawLivingPond } from './render/living-pond.js?v=5';
+import { createAsciiRenderer } from './render/ascii.js?v=5';
 
 const artworks = [
   { code:'KOI', title:'The Living Pond', scene:'EMERALD SANCTUARY', description:'A quiet Japanese pond where articulated koi, water, weather and light compose themselves in real time.', seed:2401, palette:[.1,.34,.27], preview:'./public/assets/gallery/koi.png', status:'FLAGSHIP WORK' },
@@ -20,7 +21,7 @@ const dom = {
 };
 
 let current = 0;
-let renderMode = 'artwork';
+let renderMode = 'realistic';
 let weatherIndex = 0;
 const weather = ['clear','rain','snow'];
 let sim = createPondSimulation({ seed: artworks[0].seed, count:10 });
@@ -70,8 +71,9 @@ function showCollection(){
 function selectArtwork(index,{open=true}={}){
   current=index;
   const art=artworks[current];
-  sim=createPondSimulation({seed:art.seed,count:current===0?10:7});
+  sim=createPondSimulation({seed:art.seed,count:current===0?6:7});
   sim.weather=weather[weatherIndex];
+  if(current===0){sim.fish.forEach((f,i)=>{f.length=i===0?.285:.155+(i%3)*.035;f.x=[.61,.34,.72,.44,.78,.26][i];f.y=[.35,.61,.65,.25,.48,.42][i];f.heading=[2.1,-.8,2.8,.4,-1.4,1.2][i];f.targetHeading=f.heading;});}
   dom.title.innerHTML=`${art.code} <em>/ ${art.title}</em>`;
   dom.desc.textContent=art.description;
   dom.index.textContent=`${String(index+1).padStart(2,'0')} — ${art.status}`;
@@ -84,7 +86,7 @@ function selectArtwork(index,{open=true}={}){
   dom.poster.alt=`${art.code} — ${art.title}`;
   document.title=`LIVING//CANVAS — ${art.code} / ${art.title}`;
   updateCardState();
-  if(open) showDetail();
+  if(open){setMode(index===0?'realistic':'artwork');showDetail();}
 }
 
 function resize(){
@@ -106,31 +108,31 @@ function setMode(mode){
   dom.stage.classList.toggle('realistic',mode==='realistic');
   dom.stage.classList.toggle('ascii-only',mode==='cinematic'||mode==='pure');
   document.querySelectorAll('.mode-button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
-  dom.quality.textContent=mode==='artwork'?'CURATED ARTWORK':mode==='realistic'?'REFERENCE MODE':mode==='pure'?'PURE ASCII':'CINEMATIC ASCII';
-  dom.hint.textContent=mode==='artwork'?'CURATED IMAGE · SELECT REFERENCE OR ASCII TO ENTER LIVE MODE':'CLICK TO DISTURB · DOUBLE CLICK TO FEED';
-  dom.stage.setAttribute('aria-label',mode==='artwork'?'Curated artwork poster. Select Reference or an ASCII mode to enter the live pond.':'Interactive procedural koi pond. Click to disturb the water; double click to feed the fish.');
+  dom.quality.textContent=mode==='artwork'?'CURATED ARTWORK':mode==='realistic'?'LIVING PAINTING':mode==='pure'?'PURE ASCII':'CINEMATIC ASCII';
+  dom.hint.textContent=mode==='artwork'?'CURATED IMAGE · SELECT LIVING PAINTING OR ASCII TO ENTER LIVE MODE':'CLICK TO DISTURB · DOUBLE CLICK TO FEED';
+  dom.stage.setAttribute('aria-label',mode==='artwork'?'Curated artwork poster. Select Living Painting or an ASCII mode to enter the live pond.':'Interactive procedural koi pond. Click to disturb the water; double click to feed the fish.');
 }
 
 function render(now){
   if(width<=1||height<=1||!composite.width||!composite.height)return;
   if(renderMode==='artwork')return;
   const art=artworks[current];
-  water.render(now/1000,sim,art.palette);
+  if(current!==0)water.render(sim.time,sim,art.palette);
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  drawScene(ctx,sim,sim.time,width,height,{index:current});
+  if(current===0)drawLivingPond(ctx,sim,sim.time,width,height);else drawScene(ctx,sim,sim.time,width,height,{index:current});
   compositeCtx.setTransform(1,0,0,1,0,0);
   compositeCtx.clearRect(0,0,composite.width,composite.height);
-  compositeCtx.drawImage(dom.water,0,0,composite.width,composite.height);
+  if(current!==0)compositeCtx.drawImage(dom.water,0,0,composite.width,composite.height);
   compositeCtx.drawImage(dom.scene,0,0,composite.width,composite.height);
   asciiFrame=(asciiFrame+1)%3;
-  if(asciiFrame===0||renderMode==='realistic')ascii.render(composite,renderMode==='pure'?'pure':'cinematic');
+  if(renderMode!=='realistic'&&asciiFrame===0)ascii.render(composite,renderMode==='pure'?'pure':'cinematic');
 }
 
 function loop(now){
-  if(dom.detailView.hidden){requestAnimationFrame(loop);return;}
+  if(dom.detailView.hidden){last=now;accumulator=0;requestAnimationFrame(loop);return;}
   const delta=Math.min(.1,(now-last)/1000);
   last=now;
-  accumulator+=delta*Math.max(0,sim.speed);
+  accumulator+=renderMode==='artwork'?0:delta;
   let steps=0;
   while(accumulator>=1/60&&steps<5){stepPond(sim,1/60);accumulator-=1/60;steps++;}
   render(now);
@@ -149,13 +151,13 @@ document.querySelector('#feed-button').addEventListener('click',()=>feedPond(sim
 document.querySelector('#weather-button').addEventListener('click',()=>{weatherIndex=(weatherIndex+1)%weather.length;sim.weather=weather[weatherIndex];document.querySelector('#weather-button').textContent=`WEATHER: ${sim.weather.toUpperCase()}`;});
 document.querySelector('#speed-range').addEventListener('input',(event)=>{sim.speed=Number(event.target.value);});
 document.querySelector('#fullscreen-button').addEventListener('click',()=>document.documentElement.requestFullscreen?.());
-document.querySelector('#capture-button').addEventListener('click',()=>{const link=document.createElement('a');link.download=`living-canvas-${artworks[current].code.toLowerCase()}.png`;link.href=(renderMode==='realistic'?composite:dom.ascii).toDataURL('image/png');link.click();});
+document.querySelector('#capture-button').addEventListener('click',()=>{const link=document.createElement('a');link.download=`living-canvas-${artworks[current].code.toLowerCase()}.png`;link.href=renderMode==='artwork'?dom.poster.src:(renderMode==='realistic'?composite:dom.ascii).toDataURL('image/png');link.click();});
 document.querySelectorAll('.mode-button').forEach((button)=>button.addEventListener('click',()=>setMode(button.dataset.mode)));
 window.addEventListener('resize',resize);
 if(window.ResizeObserver)new ResizeObserver(resize).observe(dom.stage);
 rebuildNav();
 selectArtwork(0,{open:false});
-setMode('artwork');
+setMode('realistic');
 resize();
 requestAnimationFrame(loop);
 
