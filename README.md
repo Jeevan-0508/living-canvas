@@ -47,3 +47,6 @@ Cinematic mode now samples the finished animated painting into a real square-pix
 
 ## Living Art Collection (v9)
 The KOI renderer now uses a textured, layered painting with procedurally generated depth, refraction-like caustics, detailed koi sprites, purple lotuses, vines and small pond creatures. Other works open as distinct animated studies over their original gallery illustrations instead of generic water previews. Cinematic Pixel is the default, with Living Painting, Pure ASCII and static Artwork available. See [the v9 artwork audit](docs/artwork-audit-v9.md) for exact evidence and limitations.
+
+## Full-composition cinematic refinement (v10)
+All eight source posters are square (1254×1254). Illustrated studies now use their native square presentation with centered contain fitting, no camera crop or pan. The animated koi painting retains its wide presentation. The cinematic pipeline adds bounded, subtle luminance edge enhancement at the pixel-grid resolution, a finer pixel grid and scene-specific contrast. ABYSS jellyfish follow continuous bounded paths. See [v10 visual audit](docs/artwork-audit-v10.md).

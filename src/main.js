@@ -1,7 +1,7 @@
-import { createPondSimulation, stepPond, disturbPond, feedPond, startleAt } from './sim/pond.js?v=9';
-import { drawMasterpiece } from './render/masterpiece.js?v=9';
-import { drawLivingWorld } from './render/worlds.js?v=9';
-import { createAsciiRenderer } from './render/ascii.js?v=9';
+import { createPondSimulation, stepPond, disturbPond, feedPond, startleAt } from './sim/pond.js?v=10';
+import { drawMasterpiece } from './render/masterpiece.js?v=10';
+import { drawLivingWorld } from './render/worlds.js?v=10';
+import { createAsciiRenderer } from './render/ascii.js?v=10';
 
 const artworks = [
   { code:'KOI', title:'The Living Pond', scene:'EMERALD SANCTUARY', description:'A quiet Japanese pond where articulated koi, water, weather and light compose themselves in real time.', seed:2401, palette:[.1,.34,.27], preview:'./public/assets/gallery/koi.png', status:'FLAGSHIP WORK' },
@@ -90,9 +90,10 @@ function selectArtwork(index,{open=true}={}){
 
 function resize(){
   const rect=dom.stage.getBoundingClientRect();
-  width=Math.max(1,Math.floor(rect.width));
-  height=Math.max(1,Math.floor(rect.height));
-  dpr=Math.max(.5,Math.min(1.15,window.devicePixelRatio||1,1440/width,900/height));sim.aspect=width/height;
+  const nextW=Math.max(1,Math.floor(rect.width)),nextH=Math.max(1,Math.floor(rect.height));
+  const nextDpr=Math.max(.5,Math.min(1.25,window.devicePixelRatio||1,1800/nextW,1080/nextH));
+  if(nextW===width&&nextH===height&&nextDpr===dpr){sim.aspect=width/height;return;}
+  width=nextW;height=nextH;dpr=nextDpr;sim.aspect=width/height;
   dom.water.width=dom.scene.width=dom.ascii.width=Math.floor(width*dpr);
   dom.water.height=dom.scene.height=dom.ascii.height=Math.floor(height*dpr);
   ascii.resize(width,height,dpr);
@@ -100,13 +101,16 @@ function resize(){
 
 function setMode(mode){
   renderMode=mode;
+  dom.stage.classList.toggle('full-composition',current!==0||mode==='artwork');
+  dom.stage.classList.toggle('pixel-mode',mode==='cinematic');
   dom.stage.classList.toggle('artwork-mode',mode==='artwork');
   dom.stage.classList.toggle('realistic',mode==='realistic');
   dom.stage.classList.toggle('ascii-only',mode==='cinematic'||mode==='pure');
   document.querySelectorAll('.mode-button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
   dom.quality.textContent=mode==='artwork'?'CURATED ARTWORK':mode==='realistic'?'LIVING PAINTING':mode==='pure'?'PURE ASCII':'CINEMATIC PIXEL';
   dom.hint.textContent=mode==='artwork'?'STATIC ARTWORK':current===0?'CLICK A FISH TO STARTLE · DOUBLE CLICK TO FEED':'LIVING ART STUDY · WEATHER / SPEED / FULLSCREEN';
-  dom.stage.setAttribute('aria-label',mode==='artwork'?'Static artwork.':current===0?'Interactive koi pond. Click a koi to startle it; double click to feed.':'Animated artwork study.');
+  dom.stage.setAttribute('aria-label',mode==='artwork'?'Static artwork, full composition.':current===0?'Interactive koi pond. Click a koi to startle it; double click to feed.':'Animated artwork study, full composition.');
+  if(!dom.detailView.hidden)requestAnimationFrame(resize);
 }
 
 function interpolate(before,after,alpha){
@@ -120,7 +124,7 @@ function render(now){
   const view={...sim,fish:interpolate(prevFish,sim.fish,alpha),creatures:interpolate(prevCreatures,sim.creatures,alpha)};
   if(current===0)drawMasterpiece(ctx,view,width,height);
   else drawLivingWorld(ctx,view,width,height,current,dom.poster);
-  if(renderMode==='cinematic')ascii.render(dom.scene,'cinematic');
+  if(renderMode==='cinematic')ascii.render(dom.scene,'cinematic',current);
   if(renderMode==='pure'){asciiFrame=(asciiFrame+1)%2;if(asciiFrame===0)ascii.render(dom.scene,'pure');}
 }
 
