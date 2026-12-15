@@ -54,6 +54,7 @@
 
           <div class="stage-wrap">
             <div class="stage" id="stage" tabindex="0" aria-label="Interactive procedural koi pond. Click to disturb the water; double click to feed the fish.">
+              <img id="artwork-poster" class="artwork-poster" src="./public/assets/gallery/koi.png" alt="KOI — The Living Pond" />
               <canvas id="water-canvas" aria-hidden="true"></canvas>
               <canvas id="scene-canvas" aria-hidden="true"></canvas>
               <canvas id="ascii-canvas" aria-hidden="true"></canvas>
@@ -73,7 +74,8 @@
           </div>
           <div class="control-group mode-controls">
             <span class="control-label">RENDER</span>
-            <button class="mode-button active" data-mode="cinematic" type="button">CINEMATIC ASCII</button>
+            <button class="mode-button active" data-mode="artwork" type="button">ARTWORK</button>
+            <button class="mode-button" data-mode="cinematic" type="button">CINEMATIC ASCII</button>
             <button class="mode-button" data-mode="pure" type="button">PURE ASCII</button>
             <button class="mode-button" data-mode="realistic" type="button">REFERENCE</button>
           </div>
@@ -87,6 +89,6 @@
 
       <footer class="footer-note"><span>ORIGINAL WORLDS · KOI ENGINE / 001</span><span>SELECT AN ARTWORK TO ENTER</span></footer>
     </main>
-    <script type="module" src="./src/main.js?v=3"></script>
+    <script type="module" src="./src/main.js?v=4"></script>
   </body>
 </html>

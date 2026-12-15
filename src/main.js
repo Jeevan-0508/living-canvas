@@ -15,12 +15,12 @@ const artworks = [
 ];
 
 const dom = {
-  stage:document.querySelector('#stage'), water:document.querySelector('#water-canvas'), scene:document.querySelector('#scene-canvas'), ascii:document.querySelector('#ascii-canvas'), nav:document.querySelector('#artwork-nav'),
+  stage:document.querySelector('#stage'), poster:document.querySelector('#artwork-poster'), water:document.querySelector('#water-canvas'), scene:document.querySelector('#scene-canvas'), ascii:document.querySelector('#ascii-canvas'), nav:document.querySelector('#artwork-nav'),
   collectionView:document.querySelector('#collection-view'), detailView:document.querySelector('#detail-view'), backButton:document.querySelector('#back-button'), title:document.querySelector('#artwork-title'), desc:document.querySelector('#artwork-description'), index:document.querySelector('#artwork-index'), status:document.querySelector('#artwork-status'), count:document.querySelector('#gallery-count'), sceneLabel:document.querySelector('#scene-label'), seed:document.querySelector('#seed-label'), fps:document.querySelector('#fps-readout'), agents:document.querySelector('#agent-readout'), quality:document.querySelector('#quality-readout'), clock:document.querySelector('#clock'), hint:document.querySelector('#stage-hint')
 };
 
 let current = 0;
-let renderMode = 'cinematic';
+let renderMode = 'artwork';
 let weatherIndex = 0;
 const weather = ['clear','rain','snow'];
 let sim = createPondSimulation({ seed: artworks[0].seed, count:10 });
@@ -80,6 +80,8 @@ function selectArtwork(index,{open=true}={}){
   dom.sceneLabel.textContent=art.scene;
   dom.seed.textContent=art.seed;
   dom.agents.textContent=`${sim.fish.length} LIVING AGENTS`;
+  dom.poster.src=art.preview;
+  dom.poster.alt=`${art.code} — ${art.title}`;
   document.title=`LIVING//CANVAS — ${art.code} / ${art.title}`;
   updateCardState();
   if(open) showDetail();
@@ -100,14 +102,18 @@ function resize(){
 
 function setMode(mode){
   renderMode=mode;
+  dom.stage.classList.toggle('artwork-mode',mode==='artwork');
   dom.stage.classList.toggle('realistic',mode==='realistic');
-  dom.stage.classList.toggle('ascii-only',mode!=='realistic');
+  dom.stage.classList.toggle('ascii-only',mode==='cinematic'||mode==='pure');
   document.querySelectorAll('.mode-button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
-  dom.quality.textContent=mode==='realistic'?'REFERENCE MODE':mode==='pure'?'PURE ASCII':'HIGH QUALITY';
+  dom.quality.textContent=mode==='artwork'?'CURATED ARTWORK':mode==='realistic'?'REFERENCE MODE':mode==='pure'?'PURE ASCII':'CINEMATIC ASCII';
+  dom.hint.textContent=mode==='artwork'?'CURATED IMAGE · SELECT REFERENCE OR ASCII TO ENTER LIVE MODE':'CLICK TO DISTURB · DOUBLE CLICK TO FEED';
+  dom.stage.setAttribute('aria-label',mode==='artwork'?'Curated artwork poster. Select Reference or an ASCII mode to enter the live pond.':'Interactive procedural koi pond. Click to disturb the water; double click to feed the fish.');
 }
 
 function render(now){
   if(width<=1||height<=1||!composite.width||!composite.height)return;
+  if(renderMode==='artwork')return;
   const art=artworks[current];
   water.render(now/1000,sim,art.palette);
   ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -149,7 +155,7 @@ window.addEventListener('resize',resize);
 if(window.ResizeObserver)new ResizeObserver(resize).observe(dom.stage);
 rebuildNav();
 selectArtwork(0,{open:false});
-setMode('cinematic');
+setMode('artwork');
 resize();
 requestAnimationFrame(loop);
 

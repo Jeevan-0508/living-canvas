@@ -23,7 +23,7 @@ Open `http://127.0.0.1:4173/`.
 - Fixed-timestep movement with acceleration, deceleration, steering, separation, depth drift, feeding and disturbance response.
 - WebGL2 water shader with multi-octave noise, moving caustic highlights and ripple impulses.
 - Offscreen compositing into a 100–220 column adaptive ASCII grid with luminance, edge and colour-aware glyph selection.
-- Cinematic ASCII, Pure ASCII and Reference modes.
+- Curated Artwork, Cinematic ASCII, Pure ASCII and Reference modes; the curated poster is the safe visual default.
 - Rain and snow disturbances, lily pads, lotus, grasses, stones and drifting food.
 - Deterministic seeds, screenshot export, pause, fullscreen and speed control.
 - Eight collection descriptors with generated gallery artwork and distinct procedural detail previews; KOI remains the first interactive work.

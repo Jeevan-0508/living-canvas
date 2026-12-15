@@ -24,6 +24,10 @@ Verified the live browser at 60 FPS on the connected browser surface. Verified f
 
 Rebuilt the first viewport as a responsive four-column desktop / two-column mobile collection wall. Added eight original generated poster artworks, image-led cards, visible titles, focus states, an `OPEN ARTWORK` affordance and a separate KOI detail view with a clear return path. Added cache-busted module references and guarded the detail renderer against zero-size canvas races.
 
+## Pass 7 — KOI detail correction
+
+The first detail-view default was rejected because cinematic ASCII overwhelmed the fish and water into unreadable glyph noise. The detail view now opens on the curated generated artwork poster. Reference, Cinematic ASCII and Pure ASCII remain explicit exploratory modes, with the mode label and interaction hint changing to match the selected presentation.
+
 ## Known limitations
 
 - Headless browser capture reports lower FPS because software rendering and offscreen text rasterisation are slower than the connected GPU-backed browser; the live browser reports 60 FPS.
