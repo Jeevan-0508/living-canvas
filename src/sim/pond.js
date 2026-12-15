@@ -82,7 +82,7 @@ export function disturbPond(sim, x, y, strength = 1) {
     const d = Math.hypot(dx, dy);
     if (d < .18 * strength) {
       fish.targetHeading = Math.atan2(dy, dx) + (sim.rng() - .5) * .7;
-      fish.targetSpeed = .04 + strength * .025;
+      fish.targetSpeed = .045;
       fish.behavior = 'avoiding';
     }
   }
@@ -93,48 +93,45 @@ export function feedPond(sim, x = .5, y = .48) {
     sim.foods.push({ x: x + (sim.rng() - .5) * .07, y: y + (sim.rng() - .5) * .05, age: 0, eaten: false });
   }
   disturbPond(sim, x, y, .65);
-  for (const fish of sim.fish) fish.feedTarget = { x, y };
+  for (const fish of sim.fish) { fish.feedTarget = { x, y }; fish.feedSince=sim.time; }
 }
 
 function updateFish(sim, fish, dt) {
-  const nearby = sim.fish.filter((other) => other !== fish && Math.hypot(other.x - fish.x, other.y - fish.y) < .12);
-  let separationX = 0;
-  let separationY = 0;
-  for (const other of nearby) {
-    const dx = fish.x - other.x;
-    const dy = fish.y - other.y;
-    const d = Math.max(.001, Math.hypot(dx, dy));
-    separationX += dx / d * (.08 / d);
-    separationY += dy / d * (.08 / d);
+  // Swim in a metric space so the turning radius is consistent on wide screens.
+  const aspect=sim.aspect||1.7, m=Math.max(.08,fish.length*.85);
+  const mx=m,my=Math.min(.38,m*aspect);
+  const x0=mx,x1=1-mx,y0=my,y1=1-my;
+  const x=fish.x,y=fish.y;
+  if(fish.cruisePhase===undefined)fish.cruisePhase=fish.patternSeed*6.283;
+  fish.cruisePhase+=dt*.075;
+  let desired=fish.heading+Math.sin(fish.cruisePhase)*.48;
+  let vx=Math.cos(desired),vy=Math.sin(desired);
+  if(fish.feedTarget){
+    const tx=clamp(fish.feedTarget.x,x0+.02,x1-.02),ty=clamp(fish.feedTarget.y,y0+.02,y1-.02);
+    const dx=(tx-x)*aspect,dy=ty-y,d=Math.hypot(dx,dy);
+    if(d<.055||sim.time-(fish.feedSince??sim.time)>24){fish.feedTarget=null;fish.feedSince=undefined;}
+    else{fish.feedSince??=sim.time;vx=dx/d;vy=dy/d;}
   }
-  if (fish.feedTarget) {
-    const dx = fish.feedTarget.x - fish.x;
-    const dy = fish.feedTarget.y - fish.y;
-    const d = Math.hypot(dx, dy);
-    fish.targetHeading = Math.atan2(dy, dx);
-    fish.targetSpeed = d < .04 ? .008 : .032;
-    fish.behavior = d < .04 ? 'feeding' : 'exploring';
-    if (d < .045) fish.feedTarget = null;
-  } else {
-    fish.turnBias += (sim.rng() - .5) * dt * .12;
-    fish.targetHeading += fish.turnBias * dt;
-    fish.targetSpeed += Math.sin(sim.time * .18 + fish.phase) * dt * .002;
-    fish.behavior = fish.targetSpeed > .03 ? 'gliding' : 'cruising';
-  }
-  if (fish.x < .1) fish.targetHeading = angleDelta(fish.heading, .08) * .4;
-  if (fish.x > .9) fish.targetHeading = angleDelta(fish.heading, Math.PI - .08) * .4;
-  if (fish.y < .1) fish.targetHeading = angleDelta(fish.heading, Math.PI / 2) * .4;
-  if (fish.y > .9) fish.targetHeading = angleDelta(fish.heading, -Math.PI / 2) * .4;
-  fish.targetHeading += Math.atan2(separationY, separationX) * .018;
-  fish.heading += clamp(angleDelta(fish.heading, fish.targetHeading), -.8 * dt, .8 * dt);
-  fish.speed += (fish.targetSpeed - fish.speed) * Math.min(1, dt * 1.4);
-  fish.x = clamp(fish.x + Math.cos(fish.heading) * fish.speed * dt * 4, .035, .965);
-  fish.y = clamp(fish.y + Math.sin(fish.heading) * fish.speed * dt * 4, .055, .945);
-  fish.depth += (fish.depthTarget - fish.depth) * dt * .12;
-  fish.phase += dt * (3.4 + fish.speed * 22);
-  fish.hunger = clamp(fish.hunger + dt * .004, 0, 1);
-  fish.energy = clamp(fish.energy - dt * .0012 + (fish.behavior === 'feeding' ? dt * .01 : 0), 0, 1);
-  fish.age += dt / 1800;
+  // Continuous inward force begins well before the silhouette reaches an edge.
+  const left=clamp((x0+.12-x)/.12,0,1.8),right=clamp((x-x1+.12)/.12,0,1.8);
+  const top=clamp((y0+.17-y)/.17,0,1.8),bottom=clamp((y-y1+.17)/.17,0,1.8);
+  vx+=3.8*(left*left-right*right);vy+=3.8*(top*top-bottom*bottom);
+  for(const other of sim.fish){if(other===fish)continue;const dx=(x-other.x)*aspect,dy=y-other.y,d=Math.hypot(dx,dy);if(d>.0001&&d<.19){const f=.42*(1-d/.19)**2;vx+=dx/d*f;vy+=dy/d*f;}}
+  const target=Math.atan2(vy,vx);
+  const turn=clamp(angleDelta(fish.heading,target),-.68*dt,.68*dt);
+  fish.heading+=turn;fish.targetHeading=target;
+  const cruise=.038+.009*Math.sin(fish.cruisePhase*1.7);
+  const desiredSpeed=fish.feedTarget?.052:cruise;
+  fish.speed+=(desiredSpeed-fish.speed)*(1-Math.exp(-dt*1.3));
+  fish.speed=clamp(fish.speed,.014,.055);
+  const nx=x+Math.cos(fish.heading)*fish.speed*dt/aspect,ny=y+Math.sin(fish.heading)*fish.speed*dt;
+  fish.x=clamp(nx,x0,x1);fish.y=clamp(ny,y0,y1);
+  fish.depth+=(fish.depthTarget-fish.depth)*dt*.12;
+  fish.phase+=dt*(1.9+fish.speed*8);
+  fish.hunger=clamp(fish.hunger+dt*.004,0,1);
+  fish.energy=clamp(fish.energy-dt*.0012,0,1);
+  fish.age+=dt/1800;
+  fish.behavior=fish.feedTarget?'exploring':'cruising';
 }
 
 export function stepPond(sim, dt = 1 / 60) {

@@ -1,8 +1,8 @@
-import { createPondSimulation, stepPond, disturbPond, feedPond } from './sim/pond.js';
+import { createPondSimulation, stepPond, disturbPond, feedPond } from './sim/pond.js?v=6';
 import { createWaterRenderer } from './render/webgl.js';
 import { drawScene } from './render/scene.js';
-import { drawLivingPond } from './render/living-pond.js?v=5';
-import { createAsciiRenderer } from './render/ascii.js?v=5';
+import { drawLivingPond } from './render/living-pond.js?v=6';
+import { createAsciiRenderer } from './render/ascii.js?v=6';
 
 const artworks = [
   { code:'KOI', title:'The Living Pond', scene:'EMERALD SANCTUARY', description:'A quiet Japanese pond where articulated koi, water, weather and light compose themselves in real time.', seed:2401, palette:[.1,.34,.27], preview:'./public/assets/gallery/koi.png', status:'FLAGSHIP WORK' },
@@ -71,9 +71,9 @@ function showCollection(){
 function selectArtwork(index,{open=true}={}){
   current=index;
   const art=artworks[current];
-  sim=createPondSimulation({seed:art.seed,count:current===0?6:7});
+  sim=createPondSimulation({seed:art.seed,count:current===0?4:7});
   sim.weather=weather[weatherIndex];
-  if(current===0){sim.fish.forEach((f,i)=>{f.length=i===0?.285:.155+(i%3)*.035;f.x=[.61,.34,.72,.44,.78,.26][i];f.y=[.35,.61,.65,.25,.48,.42][i];f.heading=[2.1,-.8,2.8,.4,-1.4,1.2][i];f.targetHeading=f.heading;});}
+  if(current===0){sim.fish.forEach((f,i)=>{f.length=[.125,.105,.093,.115][i];f.x=[.59,.34,.72,.44][i];f.y=[.35,.61,.58,.43][i];f.heading=[2.1,-.8,2.8,.4][i];f.targetHeading=f.heading;f.depth=.12+i*.1;f.depthTarget=f.depth;f.speed=.035;});}
   dom.title.innerHTML=`${art.code} <em>/ ${art.title}</em>`;
   dom.desc.textContent=art.description;
   dom.index.textContent=`${String(index+1).padStart(2,'0')} — ${art.status}`;
@@ -93,7 +93,7 @@ function resize(){
   const rect=dom.stage.getBoundingClientRect();
   width=Math.max(1,Math.floor(rect.width));
   height=Math.max(1,Math.floor(rect.height));
-  dpr=Math.min(2,window.devicePixelRatio||1);
+  dpr=Math.min(1.25,window.devicePixelRatio||1);sim.aspect=width/height;
   dom.water.width=dom.scene.width=dom.ascii.width=Math.floor(width*dpr);
   dom.water.height=dom.scene.height=dom.ascii.height=Math.floor(height*dpr);
   water.resize(width,height,dpr);
@@ -134,7 +134,8 @@ function loop(now){
   last=now;
   accumulator+=renderMode==='artwork'?0:delta;
   let steps=0;
-  while(accumulator>=1/60&&steps<5){stepPond(sim,1/60);accumulator-=1/60;steps++;}
+  while(accumulator>=1/60&&steps<8){stepPond(sim,1/60);accumulator-=1/60;steps++;}
+  if(accumulator>1/15)accumulator=0;
   render(now);
   frameCount++;
   if(now-fpsTime>1000){fps=Math.round(frameCount*1000/(now-fpsTime));frameCount=0;fpsTime=now;dom.fps.textContent=`${fps} FPS`;}
