@@ -1,0 +1,12 @@
+{
+  "name": "living-canvas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LIVING//CANVAS — a procedural digital museum for artificial life and cinematic ASCII worlds.",
+  "scripts": {
+    "test": "node --test",
+    "serve": "python -m http.server 4173"
+  },
+  "license": "MIT"
+}

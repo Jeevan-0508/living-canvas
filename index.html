@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#071a1a" />
+    <title>LIVING//CANVAS — KOI / The Living Pond</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="museum" id="museum">
+      <header class="masthead">
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true">◌</span>
+          <div>
+            <p class="eyebrow">A DIGITAL MUSEUM OF ARTIFICIAL LIFE</p>
+            <h1>LIVING<span>//</span>CANVAS</h1>
+          </div>
+        </div>
+        <div class="masthead-meta">
+          <span id="clock">00:00:00</span>
+          <span class="status-dot"><i></i> SIMULATION LIVE</span>
+        </div>
+      </header>
+
+      <section class="gallery-strip" aria-label="Artwork collection">
+        <div class="gallery-heading">
+          <span class="eyebrow">COLLECTION 01—08</span>
+          <span class="gallery-rule"></span>
+          <span class="gallery-count" id="gallery-count">01 / 08</span>
+        </div>
+        <nav class="artwork-nav" id="artwork-nav"></nav>
+      </section>
+
+      <section class="exhibition" aria-label="Current artwork">
+        <div class="artwork-copy">
+          <p class="eyebrow" id="artwork-index">01 — FLAGSHIP WORK</p>
+          <h2 id="artwork-title">KOI <em>/ The Living Pond</em></h2>
+          <p id="artwork-description">A quiet Japanese pond where articulated koi, water, weather and light compose themselves in real time.</p>
+        </div>
+
+        <div class="stage-wrap">
+          <div class="stage" id="stage" tabindex="0" aria-label="Interactive procedural koi pond. Click to disturb the water; double click to feed the fish.">
+            <canvas id="water-canvas" aria-hidden="true"></canvas>
+            <canvas id="scene-canvas" aria-hidden="true"></canvas>
+            <canvas id="ascii-canvas" aria-hidden="true"></canvas>
+            <div class="stage-vignette" aria-hidden="true"></div>
+            <div class="stage-caption"><span id="scene-label">EMERALD SANCTUARY</span><span>SEED <b id="seed-label">2401</b></span></div>
+            <div class="stage-hint" id="stage-hint">CLICK TO DISTURB · DOUBLE CLICK TO FEED</div>
+          </div>
+          <div class="performance-readout" aria-live="polite"><span id="fps-readout">60 FPS</span><span id="quality-readout">HIGH QUALITY</span><span id="agent-readout">10 LIVING AGENTS</span></div>
+        </div>
+      </section>
+
+      <section class="control-deck" id="control-deck" aria-label="Artwork controls">
+        <div class="control-group primary-controls">
+          <button class="icon-button" id="pause-button" type="button" aria-label="Pause simulation">Ⅱ</button>
+          <button class="text-button" id="feed-button" type="button">FEED THE POND</button>
+          <button class="text-button" id="weather-button" type="button">WEATHER: CLEAR</button>
+        </div>
+        <div class="control-group mode-controls">
+          <span class="control-label">RENDER</span>
+          <button class="mode-button active" data-mode="cinematic" type="button">CINEMATIC ASCII</button>
+          <button class="mode-button" data-mode="pure" type="button">PURE ASCII</button>
+          <button class="mode-button" data-mode="realistic" type="button">REFERENCE</button>
+        </div>
+        <div class="control-group utility-controls">
+          <label class="speed-control">SPEED <input id="speed-range" type="range" min="0" max="2" step="0.05" value="1" aria-label="Simulation speed" /></label>
+          <button class="icon-button" id="fullscreen-button" type="button" aria-label="Enter fullscreen">↗</button>
+          <button class="icon-button" id="capture-button" type="button" aria-label="Export screenshot">▣</button>
+        </div>
+      </section>
+
+      <footer class="footer-note"><span>ORIGINAL PROCEDURAL ARTWORK · NO EXTERNAL ASSETS</span><span>BUILD 001 / KOI ENGINE</span></footer>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

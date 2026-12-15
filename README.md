@@ -1,0 +1,37 @@
+# LIVING//CANVAS
+
+LIVING//CANVAS is a local-first digital museum for procedural worlds, artificial life and cinematic ASCII rendering.
+
+The first flagship work is **KOI / The Living Pond**. It is an original implementation: a fixed-timestep koi simulation feeds a procedural scene compositor, a WebGL2 caustic-water pass and a character-sampling renderer. The reference mode exposes the underlying scene while Cinematic ASCII and Pure ASCII are the intended gallery presentation modes.
+
+## Run locally
+
+```text
+npm test
+python -m http.server 4173
+```
+
+Open `http://127.0.0.1:4173/`.
+
+## Current capabilities
+
+- 28-sample articulated fish spines with travelling body waves.
+- Eleven procedural Nishikigoi palettes, including Kohaku, Sanke, Showa, Tancho, Asagi, Shusui, Ogon, Utsuri, Benigoi and Butterfly.
+- Procedural head, eyes, mouth, barbels, dorsal/paired fins, forked tail and scale highlights.
+- Fixed-timestep movement with acceleration, deceleration, steering, separation, depth drift, feeding and disturbance response.
+- WebGL2 water shader with multi-octave noise, moving caustic highlights and ripple impulses.
+- Offscreen compositing into a 100–220 column adaptive ASCII grid with luminance, edge and colour-aware glyph selection.
+- Cinematic ASCII, Pure ASCII and Reference modes.
+- Rain and snow disturbances, lily pads, lotus, grasses, stones and drifting food.
+- Deterministic seeds, screenshot export, pause, fullscreen, speed control and artwork rotation.
+- Eight collection descriptors with distinct procedural previews; KOI remains the first work being refined to museum quality.
+
+## Attribution and scope
+
+The implementation is original and does not copy source code or assets from the named references. Research notes and license review live in [`docs/reference-assessment.md`](docs/reference-assessment.md). HAKAI WORLD was inspected for architecture patterns only and remains unchanged.
+
+The `evidence/` directory contains local visual captures from browser verification. The live animation is recorded as WebM because the host does not provide an FFmpeg encoder.
+
+## Architecture
+
+See [`docs/architecture.md`](docs/architecture.md), [`docs/acceptance.md`](docs/acceptance.md) and [`docs/visual-refinement-log.md`](docs/visual-refinement-log.md).
