@@ -27,3 +27,9 @@ SOLITUDE: drifting snow and cold mountain mist.
 
 ## Remaining limits
 The art is a stylized procedural illustration, not photorealistic. The non-KOI studies use layered motion over their original illustrations, not complete 3D worlds. No visual review of full live GitHub Pages deployment has yet been performed. Real-device frame-time profiling, long-duration browser interaction testing and further art-direction review remain required before any final quality claim.
+
+## Regression gates
+Run `node --test test/artwork-v9.test.mjs` for the four automated scenarios. The scenario bodies were executed against the actual source before publication and passed. The full existing npm suite was not executed in this session.
+
+## Manual visual review gates (not yet passed on deployed site)
+For every artwork, compare actual 1280×720 and mobile captures of the full composition, both Living Painting and Cinematic Pixel. Watch a continuous 30-second clip: no abrupt jumps, disappearing actors or synchronized motion. Verify artwork-specific effects do not obscure the focal subject. KOI: click each animal, observe escape and calm recovery; feed near corners; confirm fin and tail attachment and silhouette visibility. Measure FPS on the target device rather than relying on the isolated preview. Reject any artwork that merely resembles a generic dashboard or particle effect. Record a screenshot and a concrete visual critique before further refinements. Artistic quality is subjective and is not certified by the numerical tests.
