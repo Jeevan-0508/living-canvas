@@ -2,6 +2,8 @@
 
 LIVING//CANVAS is a local-first digital museum for procedural worlds, artificial life and cinematic ASCII rendering.
 
+The landing view is a compact 2×4 collection wall with eight original artwork posters. Select any tile to enter its detail view; KOI opens the interactive flagship engine.
+
 The first flagship work is **KOI / The Living Pond**. It is an original implementation: a fixed-timestep koi simulation feeds a procedural scene compositor, a WebGL2 caustic-water pass and a character-sampling renderer. The reference mode exposes the underlying scene while Cinematic ASCII and Pure ASCII are the intended gallery presentation modes.
 
 ## Run locally
@@ -23,12 +25,12 @@ Open `http://127.0.0.1:4173/`.
 - Offscreen compositing into a 100–220 column adaptive ASCII grid with luminance, edge and colour-aware glyph selection.
 - Cinematic ASCII, Pure ASCII and Reference modes.
 - Rain and snow disturbances, lily pads, lotus, grasses, stones and drifting food.
-- Deterministic seeds, screenshot export, pause, fullscreen, speed control and artwork rotation.
-- Eight collection descriptors with distinct procedural previews; KOI remains the first work being refined to museum quality.
+- Deterministic seeds, screenshot export, pause, fullscreen and speed control.
+- Eight collection descriptors with generated gallery artwork and distinct procedural detail previews; KOI remains the first interactive work.
 
 ## Attribution and scope
 
-The implementation is original and does not copy source code or assets from the named references. Research notes and license review live in [`docs/reference-assessment.md`](docs/reference-assessment.md). HAKAI WORLD was inspected for architecture patterns only and remains unchanged.
+The implementation is original and does not copy source code or assets from the named references. Gallery posters are original generated images created for this project and stored under `public/assets/gallery/`. Research notes and license review live in [`docs/reference-assessment.md`](docs/reference-assessment.md). HAKAI WORLD was inspected for architecture patterns only and remains unchanged.
 
 The `evidence/` directory contains local visual captures from browser verification. The live animation is recorded as WebM because the host does not provide an FFmpeg encoder.
 

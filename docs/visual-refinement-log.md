@@ -20,8 +20,14 @@ Added offscreen compositing and adaptive ASCII sampling. Cinematic mode preserve
 
 Verified the live browser at 60 FPS on the connected browser surface. Verified feed, weather, artwork navigation, render-mode switching, screenshot export and deterministic simulation tests. Captured KOI cinematic, fed, rain, pure, reference and eight collection screenshots plus a 20-second WebM recording.
 
+## Pass 6 — collection wall redesign
+
+Rebuilt the first viewport as a responsive four-column desktop / two-column mobile collection wall. Added eight original generated poster artworks, image-led cards, visible titles, focus states, an `OPEN ARTWORK` affordance and a separate KOI detail view with a clear return path. Added cache-busted module references and guarded the detail renderer against zero-size canvas races.
+
 ## Known limitations
 
 - Headless browser capture reports lower FPS because software rendering and offscreen text rasterisation are slower than the connected GPU-backed browser; the live browser reports 60 FPS.
 - The seven non-KOI works currently have distinct procedural previews, not their final bespoke engines. KOI is the active flagship work and should be refined before the remaining works become full exhibitions.
+- The eight collection posters are generated presentation assets; they are not the live simulation output.
+- Canvas fallback is still not implemented when WebGL2 is unavailable.
 - Video is WebM; MP4 transcoding is unavailable on this host.
