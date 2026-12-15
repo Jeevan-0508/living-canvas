@@ -26,6 +26,12 @@ const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const wrap = (v) => (v < 0 ? v + 1 : v > 1 ? v - 1 : v);
 const angleDelta = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
+export const TEMPERAMENTS=[
+ {name:'Zen',cruise:.028,turn:.52,curiosity:.33,skittishness:.48,beat:1.55,rest:7},
+ {name:'Explorer',cruise:.046,turn:.75,curiosity:.91,skittishness:.69,beat:2.05,rest:3},
+ {name:'Shy',cruise:.034,turn:.61,curiosity:.43,skittishness:1,beat:1.78,rest:5},
+ {name:'Playful',cruise:.041,turn:.85,curiosity:.77,skittishness:.82,beat:2.35,rest:2}
+];
 export function createFish(rng, index, variety = VARIETIES[index % VARIETIES.length]) {
   const heading = rng() * Math.PI * 2;
   return {
@@ -49,6 +55,8 @@ export function createFish(rng, index, variety = VARIETIES[index % VARIETIES.len
     behavior: 'cruising',
     feedTarget: null,
     patternSeed: rng(),
+    temperament: TEMPERAMENTS[index%TEMPERAMENTS.length],
+    fear:0, escapeHeading:heading, nextChoice:1+index*.8, wanderHeading:heading, restUntil:0, feedReady:0,
   };
 }
 
@@ -63,6 +71,7 @@ export function createPondSimulation({ seed = 2401, count = 10 } = {}) {
     speed: 1,
     weather: 'clear',
     fish,
+    creatures:Array.from({length:18},(_,i)=>({id:'creature-'+i,kind:i<9?'shrimp':i<15?'minnow':'snail',x:.1+rng()*.8,y:.12+rng()*.76,heading:rng()*Math.PI*2,phase:rng()*Math.PI*2,pace:.004+rng()*.012,fear:0})),
     foods: [],
     ripples: [],
     events: [],
@@ -73,19 +82,37 @@ export function createPondSimulation({ seed = 2401, count = 10 } = {}) {
   };
 }
 
-export function disturbPond(sim, x, y, strength = 1) {
-  sim.ripples.push({ x, y, age: 0, strength: clamp(strength, .15, 1.8), radius: .008 });
-  if (sim.ripples.length > 32) sim.ripples.shift();
-  for (const fish of sim.fish) {
-    const dx = fish.x - x;
-    const dy = fish.y - y;
-    const d = Math.hypot(dx, dy);
-    if (d < .18 * strength) {
-      fish.targetHeading = Math.atan2(dy, dx) + (sim.rng() - .5) * .7;
-      fish.targetSpeed = .045;
-      fish.behavior = 'avoiding';
-    }
-  }
+// Physical hit testing matches the rendered koi silhouette. One click, one animal.
+export function koiLength(f,aspect){return Math.min(f.length*aspect*1.34,.32)}
+export function pickFish(sim,x,y){
+ const a=sim.aspect||1.7;
+ let best=null,score=Infinity;
+ for(const f of sim.fish){
+  const dx=(x-f.x)*a,dy=y-f.y,L=koiLength(f,a),cs=Math.cos(f.heading),sn=Math.sin(f.heading);
+  const u=(dx*cs+dy*sn)/L,v=(-dx*sn+dy*cs)/L;
+  const d=((u-.04)/.56)**2+(v/.17)**2;
+  if(d<=1&&d<score){best=f;score=d;}
+ }
+ return best;
+}
+export function disturbPond(sim,x,y,strength=1){
+ sim.ripples.push({x,y,age:0,strength:clamp(strength,.15,1.8),radius:.008});
+ if(sim.ripples.length>32)sim.ripples.shift();
+}
+export function startleAt(sim,x,y){
+ disturbPond(sim,x,y,.8);
+ const f=pickFish(sim,x,y);
+ if(f){
+  const a=sim.aspect||1.7,dx=(f.x-x)*a,dy=f.y-y;
+  const angle=Math.hypot(dx,dy)>.015?Math.atan2(dy,dx):f.heading;
+  f.escapeHeading=f.heading+clamp(angleDelta(f.heading,angle),-1.1,1.1);
+  f.fear=1.6+f.temperament.skittishness*1.5;f.feedTarget=null;f.restUntil=0;f.behavior='startled';
+  return f.id;
+ }
+ let small=null,dmin=.024;
+ for(const e of sim.creatures||[]){const d=Math.hypot((e.x-x)*(sim.aspect||1.7),e.y-y);if(d<dmin){dmin=d;small=e}}
+ if(small){small.fear=1.4;small.heading=Math.atan2(small.y-y,(small.x-x)*(sim.aspect||1.7));return small.id}
+ return null;
 }
 
 export function feedPond(sim, x = .5, y = .48) {
@@ -93,53 +120,59 @@ export function feedPond(sim, x = .5, y = .48) {
     sim.foods.push({ x: x + (sim.rng() - .5) * .07, y: y + (sim.rng() - .5) * .05, age: 0, eaten: false });
   }
   disturbPond(sim, x, y, .65);
-  for (const fish of sim.fish) { fish.feedTarget = { x, y }; fish.feedSince=sim.time; }
+  for (const fish of sim.fish) { if(fish.fear>0)continue; fish.feedTarget={x,y};fish.feedSince=sim.time;fish.feedReady=sim.time+(1-fish.temperament.curiosity)*5; }
 }
 
-function updateFish(sim, fish, dt) {
-  // Swim in a metric space so the turning radius is consistent on wide screens.
-  const aspect=sim.aspect||1.7, m=Math.max(.08,fish.length*.85);
-  const mx=m,my=Math.min(.38,m*aspect);
-  const x0=mx,x1=1-mx,y0=my,y1=1-my;
-  const x=fish.x,y=fish.y;
-  if(fish.cruisePhase===undefined)fish.cruisePhase=fish.patternSeed*6.283;
-  fish.cruisePhase+=dt*.075;
-  let desired=fish.heading+Math.sin(fish.cruisePhase)*.48;
-  let vx=Math.cos(desired),vy=Math.sin(desired);
-  if(fish.feedTarget){
-    const tx=clamp(fish.feedTarget.x,x0+.02,x1-.02),ty=clamp(fish.feedTarget.y,y0+.02,y1-.02);
-    const dx=(tx-x)*aspect,dy=ty-y,d=Math.hypot(dx,dy);
-    if(d<.055||sim.time-(fish.feedSince??sim.time)>24){fish.feedTarget=null;fish.feedSince=undefined;}
-    else{fish.feedSince??=sim.time;vx=dx/d;vy=dy/d;}
-  }
-  // Continuous inward force begins well before the silhouette reaches an edge.
-  const left=clamp((x0+.12-x)/.12,0,1.8),right=clamp((x-x1+.12)/.12,0,1.8);
-  const top=clamp((y0+.17-y)/.17,0,1.8),bottom=clamp((y-y1+.17)/.17,0,1.8);
-  vx+=3.8*(left*left-right*right);vy+=3.8*(top*top-bottom*bottom);
-  for(const other of sim.fish){if(other===fish)continue;const dx=(x-other.x)*aspect,dy=y-other.y,d=Math.hypot(dx,dy);if(d>.0001&&d<.19){const f=.42*(1-d/.19)**2;vx+=dx/d*f;vy+=dy/d*f;}}
-  const target=Math.atan2(vy,vx);
-  const turn=clamp(angleDelta(fish.heading,target),-.68*dt,.68*dt);
-  fish.heading+=turn;fish.targetHeading=target;
-  const cruise=.038+.009*Math.sin(fish.cruisePhase*1.7);
-  const desiredSpeed=fish.feedTarget?.052:cruise;
-  fish.speed+=(desiredSpeed-fish.speed)*(1-Math.exp(-dt*1.3));
-  fish.speed=clamp(fish.speed,.014,.055);
-  const nx=x+Math.cos(fish.heading)*fish.speed*dt/aspect,ny=y+Math.sin(fish.heading)*fish.speed*dt;
-  fish.x=clamp(nx,x0,x1);fish.y=clamp(ny,y0,y1);
-  fish.depth+=(fish.depthTarget-fish.depth)*dt*.12;
-  fish.phase+=dt*(1.9+fish.speed*8);
-  fish.hunger=clamp(fish.hunger+dt*.004,0,1);
-  fish.energy=clamp(fish.energy-dt*.0012,0,1);
-  fish.age+=dt/1800;
-  fish.behavior=fish.feedTarget?'exploring':'cruising';
+function updateFish(sim,f,dt){
+ const a=sim.aspect||1.7,L=koiLength(f,a),p=f.temperament;
+ const mx=.7*L/a+.025,my=.7*L+.025,x=f.x,y=f.y;
+ const x0=mx,x1=1-mx,y0=my,y1=1-my;
+ if(sim.time>=f.nextChoice){
+  f.wanderHeading=f.heading+(sim.rng()-.5)*(1.3+p.curiosity);
+  f.nextChoice=sim.time+3+sim.rng()*6;
+  if(!f.feedTarget&&f.fear<=0&&sim.rng()<.24)f.restUntil=sim.time+p.rest*(.4+sim.rng()*.6);
+ }
+ let desired=f.wanderHeading+Math.sin(sim.time*.19+f.patternSeed*19)*.22;
+ let targetSpeed=p.cruise*(.86+.14*Math.sin(sim.time*.31+f.patternSeed*23));
+ let turnRate=p.turn,state='cruising';
+ if(f.restUntil>sim.time){targetSpeed*=.40;state='gliding';}
+ if(f.feedTarget&&sim.time>=f.feedReady){
+  const dx=(clamp(f.feedTarget.x,x0+.02,x1-.02)-x)*a,dy=clamp(f.feedTarget.y,y0+.02,y1-.02)-y,d=Math.hypot(dx,dy);
+  if(d<.045||sim.time-f.feedSince>27){f.feedTarget=null;f.nextChoice=sim.time;}
+  else{desired=Math.atan2(dy,dx);targetSpeed=p.cruise+.012;state='curious';}
+ }
+ if(f.fear>0){f.fear=Math.max(0,f.fear-dt);const panic=clamp(f.fear/1.6,0,1);desired=f.escapeHeading;targetSpeed=p.cruise+.092*p.skittishness*panic;turnRate=1.85;state='startled';if(f.fear===0){f.wanderHeading=f.heading;f.nextChoice=sim.time+1;}}
+ let vx=Math.cos(desired),vy=Math.sin(desired);
+ const left=clamp((x0+.11-x)/.11,0,2),right=clamp((x-x1+.11)/.11,0,2),top=clamp((y0+.14-y)/.14,0,2),bottom=clamp((y-y1+.14)/.14,0,2);
+ vx+=4.5*(left*left-right*right);vy+=4.5*(top*top-bottom*bottom);
+ for(const o of sim.fish){if(o===f)continue;const dx=(x-o.x)*a,dy=y-o.y,d=Math.hypot(dx,dy),safe=.55*(L+koiLength(o,a));if(d>.0001&&d<safe){const k=1.3*(1-d/safe)**2;vx+=dx/d*k;vy+=dy/d*k;}}
+ const target=Math.atan2(vy,vx);
+ f.heading+=clamp(angleDelta(f.heading,target),-turnRate*dt,turnRate*dt);
+ f.targetHeading=target;
+ f.speed+=(targetSpeed-f.speed)*(1-Math.exp(-dt*(state==='startled'?5:1.45)));
+ f.speed=clamp(f.speed,.008,.15);
+ f.x=clamp(x+Math.cos(f.heading)*f.speed*dt/a,x0,x1);f.y=clamp(y+Math.sin(f.heading)*f.speed*dt,y0,y1);
+ f.phase+=dt*(p.beat+f.speed*12);
+ f.depth+=(f.depthTarget-f.depth)*dt*.12;f.hunger=clamp(f.hunger+dt*.004,0,1);f.energy=clamp(f.energy-dt*.0012,0,1);f.age+=dt/1800;f.behavior=state;
 }
-
+function updateCreatures(sim,dt){
+ const a=sim.aspect||1.7;
+ for(const e of sim.creatures||[]){
+  e.phase+=dt*(e.kind==='minnow'?2.4:.75);e.fear=Math.max(0,e.fear-dt);
+  let speed=e.kind==='snail'?.0018:e.kind==='shrimp'?e.pace*.55:e.pace*2;
+  if(e.fear>0)speed+=.07*e.fear;
+  e.heading+=Math.sin(e.phase*.42)*dt*.40;
+  if(e.x<.09||e.x>.91||e.y<.09||e.y>.91)e.heading+=clamp(angleDelta(e.heading,Math.atan2(.5-e.y,(.5-e.x)*a)),-1.7*dt,1.7*dt);
+  e.x=clamp(e.x+Math.cos(e.heading)*speed*dt/a,.055,.945);e.y=clamp(e.y+Math.sin(e.heading)*speed*dt,.055,.945);
+ }
+}
 export function stepPond(sim, dt = 1 / 60) {
   if (sim.paused) return;
   const step = dt * sim.speed;
   sim.time += step;
   sim.fixedSteps += 1;
   for (const fish of sim.fish) updateFish(sim, fish, step);
+  updateCreatures(sim,step);
   for (const ripple of sim.ripples) { ripple.age += step; ripple.radius += step * .22; }
   sim.ripples = sim.ripples.filter((ripple) => ripple.age < 3.8);
   for (const food of sim.foods) {

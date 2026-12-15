@@ -1,8 +1,8 @@
-import { createPondSimulation, stepPond, disturbPond, feedPond } from './sim/pond.js?v=6';
+import { createPondSimulation, stepPond, disturbPond, feedPond, startleAt } from './sim/pond.js?v=7';
 import { createWaterRenderer } from './render/webgl.js';
 import { drawScene } from './render/scene.js';
-import { drawLivingPond } from './render/living-pond.js?v=6';
-import { createAsciiRenderer } from './render/ascii.js?v=6';
+import { drawLivingPond } from './render/living-pond.js?v=7';
+import { createAsciiRenderer } from './render/ascii.js?v=7';
 
 const artworks = [
   { code:'KOI', title:'The Living Pond', scene:'EMERALD SANCTUARY', description:'A quiet Japanese pond where articulated koi, water, weather and light compose themselves in real time.', seed:2401, palette:[.1,.34,.27], preview:'./public/assets/gallery/koi.png', status:'FLAGSHIP WORK' },
@@ -73,7 +73,7 @@ function selectArtwork(index,{open=true}={}){
   const art=artworks[current];
   sim=createPondSimulation({seed:art.seed,count:current===0?4:7});
   sim.weather=weather[weatherIndex];
-  if(current===0){sim.fish.forEach((f,i)=>{f.length=[.125,.105,.093,.115][i];f.x=[.59,.34,.72,.44][i];f.y=[.35,.61,.58,.43][i];f.heading=[2.1,-.8,2.8,.4][i];f.targetHeading=f.heading;f.depth=.12+i*.1;f.depthTarget=f.depth;f.speed=.035;});}
+  if(current===0){sim.fish.forEach((f,i)=>{f.length=[.125,.105,.093,.115][i];f.x=[.59,.34,.72,.44][i];f.y=[.35,.61,.58,.43][i];f.heading=[2.1,-.8,2.8,.4][i];f.targetHeading=f.heading;f.depth=.12+i*.1;f.depthTarget=f.depth;f.speed=f.temperament.cruise;});}
   dom.title.innerHTML=`${art.code} <em>/ ${art.title}</em>`;
   dom.desc.textContent=art.description;
   dom.index.textContent=`${String(index+1).padStart(2,'0')} — ${art.status}`;
@@ -81,7 +81,7 @@ function selectArtwork(index,{open=true}={}){
   dom.count.textContent=`${String(index+1).padStart(2,'0')} / ${String(artworks.length).padStart(2,'0')}`;
   dom.sceneLabel.textContent=art.scene;
   dom.seed.textContent=art.seed;
-  dom.agents.textContent=`${sim.fish.length} LIVING AGENTS`;
+  dom.agents.textContent=current===0?`${sim.fish.length} KOI · ${sim.creatures.length} SMALL CREATURES`:`${sim.fish.length} LIVING AGENTS`;
   dom.poster.src=art.preview;
   dom.poster.alt=`${art.code} — ${art.title}`;
   document.title=`LIVING//CANVAS — ${art.code} / ${art.title}`;
@@ -109,7 +109,7 @@ function setMode(mode){
   dom.stage.classList.toggle('ascii-only',mode==='cinematic'||mode==='pure');
   document.querySelectorAll('.mode-button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
   dom.quality.textContent=mode==='artwork'?'CURATED ARTWORK':mode==='realistic'?'LIVING PAINTING':mode==='pure'?'PURE ASCII':'CINEMATIC ASCII';
-  dom.hint.textContent=mode==='artwork'?'CURATED IMAGE · SELECT LIVING PAINTING OR ASCII TO ENTER LIVE MODE':'CLICK TO DISTURB · DOUBLE CLICK TO FEED';
+  dom.hint.textContent=mode==='artwork'?'CURATED IMAGE · SELECT LIVING PAINTING OR ASCII TO ENTER LIVE MODE':'CLICK A FISH TO STARTLE · DOUBLE CLICK TO FEED';
   dom.stage.setAttribute('aria-label',mode==='artwork'?'Curated artwork poster. Select Living Painting or an ASCII mode to enter the live pond.':'Interactive procedural koi pond. Click to disturb the water; double click to feed the fish.');
 }
 
@@ -144,8 +144,8 @@ function loop(now){
 }
 
 function pointerPosition(event){const r=dom.stage.getBoundingClientRect();return {x:(event.clientX-r.left)/r.width,y:(event.clientY-r.top)/r.height};}
-dom.stage.addEventListener('pointerdown',(event)=>{const p=pointerPosition(event);disturbPond(sim,p.x,p.y,event.shiftKey?1.4:.8);});
-dom.stage.addEventListener('dblclick',(event)=>{const p=pointerPosition(event);feedPond(sim,p.x,p.y);dom.hint.textContent='FOOD DESCENDS · WATCH THEM RISE';setTimeout(()=>{dom.hint.textContent='CLICK TO DISTURB · DOUBLE CLICK TO FEED';},2200);});
+dom.stage.addEventListener('pointerdown',(event)=>{const p=pointerPosition(event);if(current===0&&renderMode!=='artwork'){startleAt(sim,p.x,p.y);}else disturbPond(sim,p.x,p.y,event.shiftKey?1.4:.8);});
+dom.stage.addEventListener('dblclick',(event)=>{const p=pointerPosition(event);feedPond(sim,p.x,p.y);dom.hint.textContent='FOOD DESCENDS · WATCH THEM RISE';setTimeout(()=>{dom.hint.textContent='CLICK A FISH TO STARTLE · DOUBLE CLICK TO FEED';},2200);});
 dom.backButton.addEventListener('click',showCollection);
 document.querySelector('#pause-button').addEventListener('click',()=>{sim.paused=!sim.paused;document.querySelector('#pause-button').textContent=sim.paused?'▶':'Ⅱ';});
 document.querySelector('#feed-button').addEventListener('click',()=>feedPond(sim));
