@@ -137,6 +137,11 @@ function updateFish(sim,f,dt){
   f.nextChoice=sim.time+7+sim.rng()*9;
   if(!f.feedTarget&&f.fear<=0&&sim.rng()<.24)f.restUntil=sim.time+p.rest*(.4+sim.rng()*.6);
  }
+ if(!f.feedTarget&&f.fear<=0&&f.hunger>.48&&sim.foods.length){
+   let best=null,dist=.32*p.curiosity+.07;
+   for(const food of sim.foods){if(food.eaten)continue;const d=Math.hypot((food.x-x)*aspect,food.y-y);if(d<dist){dist=d;best=food}}
+   if(best){f.feedTarget={x:best.x,y:best.y};f.feedSince=sim.time;f.feedReady=sim.time+.4+(1-p.curiosity)*2;}
+ }
  let desired=Math.atan2(goal.y-y,(goal.x-x)*aspect);
  let targetSpeed=p.cruise*(.92+.08*Math.sin(sim.time*.43+f.patternSeed*19));
  let turnRate=p.turn,state='cruising';
@@ -173,7 +178,7 @@ function updateFish(sim,f,dt){
  f.x=clamp(nx,x0,x1);f.y=clamp(ny,y0,y1);
  if(f.x!==nx||f.y!==ny){f.speed*=.96;f.waypoint={x:.5+(sim.rng()-.5)*.24,y:.5+(sim.rng()-.5)*.24};f.nextChoice=sim.time+8}
  f.phase+=dt*(p.beat+f.speed*12);f.depth+=(f.depthTarget-f.depth)*dt*.12;
- f.hunger=clamp(f.hunger+dt*.004,0,1);f.energy=clamp(f.energy-dt*.0012,0,1);f.age+=dt/1800;f.behavior=state;
+ f.hunger=clamp(f.hunger+dt*.004,0,1);f.energy=clamp(f.energy+dt*(state==='gliding'?.006:state==='startled'?-.017:-.0012),0,1);f.age+=dt/1800;f.behavior=state;
 }
 function updateCreatures(sim,dt){
  const a=sim.aspect||1.7,all=sim.creatures||[];
@@ -211,7 +216,11 @@ export function stepPond(sim, dt = 1 / 60) {
       }
     }
   }
+  for(const food of sim.foods){if(food.eaten)continue;for(const e of sim.creatures||[]){if(e.kind==='shrimp'&&Math.hypot((e.x-food.x)*(sim.aspect||1.7),e.y-food.y)<.012){food.eaten=true;e.energy=clamp((e.energy||.4)+.1,0,1);break}}}
   sim.foods = sim.foods.filter((food) => !food.eaten && food.age < 18);
+  const burden=Math.min(.12,sim.foods.length*.0015),oxygenTarget=sim.weather==='rain'?.93:.83;
+  sim.oxygen=clamp(sim.oxygen+(oxygenTarget-burden-sim.oxygen)*step*.04,0,1);
+  sim.waterQuality=clamp(sim.waterQuality+(.95-burden-sim.waterQuality)*step*.025,0,1);
 }
 
 export function spineForFish(fish, time, samples = 28) {

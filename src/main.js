@@ -1,8 +1,7 @@
-import { createPondSimulation, stepPond, disturbPond, feedPond, startleAt } from './sim/pond.js?v=8';
-import { createWaterRenderer } from './render/webgl.js';
-import { drawScene } from './render/scene.js';
-import { drawLivingPond } from './render/living-pond.js?v=8';
-import { createAsciiRenderer } from './render/ascii.js?v=8';
+import { createPondSimulation, stepPond, disturbPond, feedPond, startleAt } from './sim/pond.js?v=9';
+import { drawMasterpiece } from './render/masterpiece.js?v=9';
+import { drawLivingWorld } from './render/worlds.js?v=9';
+import { createAsciiRenderer } from './render/ascii.js?v=9';
 
 const artworks = [
   { code:'KOI', title:'The Living Pond', scene:'EMERALD SANCTUARY', description:'A quiet Japanese pond where articulated koi, water, weather and light compose themselves in real time.', seed:2401, palette:[.1,.34,.27], preview:'./public/assets/gallery/koi.png', status:'FLAGSHIP WORK' },
@@ -21,15 +20,12 @@ const dom = {
 };
 
 let current = 0;
-let renderMode = 'realistic';
+let renderMode = 'cinematic';
 let weatherIndex = 0;
 const weather = ['clear','rain','snow'];
 let sim = createPondSimulation({ seed: artworks[0].seed, count:10 });
-const water = createWaterRenderer(dom.water);
 const ascii = createAsciiRenderer(dom.ascii);
 const ctx = dom.scene.getContext('2d');
-const composite = document.createElement('canvas');
-const compositeCtx = composite.getContext('2d');
 let prevFish=null,prevCreatures=null;
 let width=0,height=0,dpr=1,last=performance.now(),accumulator=0,frameCount=0,fpsTime=performance.now(),fps=60,asciiFrame=0;
 
@@ -74,21 +70,22 @@ function selectArtwork(index,{open=true}={}){
   const art=artworks[current];
   sim=createPondSimulation({seed:art.seed,count:current===0?4:7});
   sim.weather=weather[weatherIndex];
-  if(current===0){sim.fish.forEach((f,i)=>{f.length=[.125,.105,.093,.115][i];f.x=[.30,.68,.39,.73][i];f.y=[.30,.34,.72,.69][i];f.heading=[2.1,-.8,2.8,.4][i];f.targetHeading=f.heading;f.wanderHeading=f.heading;f.depth=.12+i*.1;f.depthTarget=f.depth;f.speed=f.temperament.cruise;});}
+  if(current===0){sim.fish.forEach((f,i)=>{f.length=[.13,.11,.095,.105][i];f.x=[.34,.65,.55,.75][i];f.y=[.36,.30,.65,.66][i];f.heading=[.8,2.1,3.7,-.9][i];f.targetHeading=f.heading;f.wanderHeading=f.heading;f.depth=.12+i*.1;f.depthTarget=f.depth;f.speed=f.temperament.cruise;});}
   prevFish=null;prevCreatures=null;accumulator=0;
   dom.title.innerHTML=`${art.code} <em>/ ${art.title}</em>`;
   dom.desc.textContent=art.description;
   dom.index.textContent=`${String(index+1).padStart(2,'0')} — ${art.status}`;
-  dom.status.textContent=index===0?'INTERACTIVE WORK':'COLLECTION STUDY';
+  dom.status.textContent=index===0?'INTERACTIVE WORK':'ANIMATED ART STUDY';
   dom.count.textContent=`${String(index+1).padStart(2,'0')} / ${String(artworks.length).padStart(2,'0')}`;
   dom.sceneLabel.textContent=art.scene;
   dom.seed.textContent=art.seed;
-  dom.agents.textContent=current===0?`${sim.fish.length} KOI · ${sim.creatures.length} SMALL CREATURES`:`${sim.fish.length} LIVING AGENTS`;
+  dom.agents.textContent=current===0?`${sim.fish.length} KOI · ${sim.creatures.length} SMALL CREATURES`:current===2?`${sim.creatures.length} ORGANISM AGENTS`:'AMBIENT ART STUDY';
   dom.poster.src=art.preview;
   dom.poster.alt=`${art.code} — ${art.title}`;
   document.title=`LIVING//CANVAS — ${art.code} / ${art.title}`;
   updateCardState();
-  if(open){setMode(index===0?'realistic':'artwork');showDetail();}
+  document.querySelector('#feed-button').hidden=index!==0;
+  if(open){setMode('cinematic');showDetail();}
 }
 
 function resize(){
@@ -98,10 +95,7 @@ function resize(){
   dpr=Math.max(.5,Math.min(1.15,window.devicePixelRatio||1,1440/width,900/height));sim.aspect=width/height;
   dom.water.width=dom.scene.width=dom.ascii.width=Math.floor(width*dpr);
   dom.water.height=dom.scene.height=dom.ascii.height=Math.floor(height*dpr);
-  water.resize(width,height,dpr);
   ascii.resize(width,height,dpr);
-  composite.width=Math.floor(width*dpr);
-  composite.height=Math.floor(height*dpr);
 }
 
 function setMode(mode){
@@ -111,8 +105,8 @@ function setMode(mode){
   dom.stage.classList.toggle('ascii-only',mode==='cinematic'||mode==='pure');
   document.querySelectorAll('.mode-button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
   dom.quality.textContent=mode==='artwork'?'CURATED ARTWORK':mode==='realistic'?'LIVING PAINTING':mode==='pure'?'PURE ASCII':'CINEMATIC PIXEL';
-  dom.hint.textContent=mode==='artwork'?'CURATED IMAGE · SELECT LIVING PAINTING OR PIXEL TO ENTER LIVE MODE':'CLICK A FISH TO STARTLE · DOUBLE CLICK TO FEED';
-  dom.stage.setAttribute('aria-label',mode==='artwork'?'Curated artwork poster. Select Living Painting or an ASCII mode to enter the live pond.':'Interactive procedural koi pond. Click to disturb the water; double click to feed the fish.');
+  dom.hint.textContent=mode==='artwork'?'STATIC ARTWORK':current===0?'CLICK A FISH TO STARTLE · DOUBLE CLICK TO FEED':'LIVING ART STUDY · WEATHER / SPEED / FULLSCREEN';
+  dom.stage.setAttribute('aria-label',mode==='artwork'?'Static artwork.':current===0?'Interactive koi pond. Click a koi to startle it; double click to feed.':'Animated artwork study.');
 }
 
 function interpolate(before,after,alpha){
@@ -120,26 +114,14 @@ function interpolate(before,after,alpha){
  return after.map((f,i)=>{const p=before[i];return {...f,x:p.x+(f.x-p.x)*alpha,y:p.y+(f.y-p.y)*alpha,heading:p.heading+Math.atan2(Math.sin(f.heading-p.heading),Math.cos(f.heading-p.heading))*alpha,phase:p.phase+(f.phase-p.phase)*alpha}});
 }
 function render(now){
-  if(width<=1||height<=1||!composite.width||!composite.height)return;
-  if(renderMode==='artwork')return;
-  const art=artworks[current];
-  if(current!==0)water.render(sim.time,sim,art.palette);
+  if(width<=1||height<=1||renderMode==='artwork')return;
   ctx.setTransform(dpr,0,0,dpr,0,0);
   const alpha=sim.paused?1:Math.max(0,Math.min(1,accumulator*60));
-  if(current===0){
-   const view={...sim,fish:interpolate(prevFish,sim.fish,alpha),creatures:interpolate(prevCreatures,sim.creatures,alpha)};
-   drawLivingPond(ctx,view,sim.time,width,height);
-  }else drawScene(ctx,sim,sim.time,width,height,{index:current});
-  let source=dom.scene;
-  if(current!==0){
-   compositeCtx.setTransform(1,0,0,1,0,0);
-   compositeCtx.clearRect(0,0,composite.width,composite.height);
-   compositeCtx.drawImage(dom.water,0,0,composite.width,composite.height);
-   compositeCtx.drawImage(dom.scene,0,0,composite.width,composite.height);source=composite;
-  }
-  // Cinematic pixels update with every displayed animation frame, not every third.
-  if(renderMode==='cinematic')ascii.render(source,'cinematic');
-  if(renderMode==='pure'){asciiFrame=(asciiFrame+1)%2;if(asciiFrame===0)ascii.render(source,'pure');}
+  const view={...sim,fish:interpolate(prevFish,sim.fish,alpha),creatures:interpolate(prevCreatures,sim.creatures,alpha)};
+  if(current===0)drawMasterpiece(ctx,view,width,height);
+  else drawLivingWorld(ctx,view,width,height,current,dom.poster);
+  if(renderMode==='cinematic')ascii.render(dom.scene,'cinematic');
+  if(renderMode==='pure'){asciiFrame=(asciiFrame+1)%2;if(asciiFrame===0)ascii.render(dom.scene,'pure');}
 }
 
 function loop(now){
@@ -148,7 +130,7 @@ function loop(now){
   last=now;
   accumulator+=renderMode==='artwork'||sim.paused?0:delta;
   let steps=0;
-  while(accumulator>=1/60&&steps<12){if(current===0){prevFish=sim.fish.map(f=>({x:f.x,y:f.y,heading:f.heading,phase:f.phase}));prevCreatures=sim.creatures.map(f=>({x:f.x,y:f.y,heading:f.heading,phase:f.phase}));}stepPond(sim,1/60);accumulator-=1/60;steps++;}
+  while(accumulator>=1/60&&steps<12){if(current===0||current===2){prevFish=sim.fish.map(f=>({x:f.x,y:f.y,heading:f.heading,phase:f.phase}));prevCreatures=sim.creatures.map(f=>({x:f.x,y:f.y,heading:f.heading,phase:f.phase}));}if(current===0||current===2)stepPond(sim,1/60);else if(!sim.paused)sim.time+=sim.speed/60;accumulator-=1/60;steps++;}
   if(accumulator>1/15)accumulator=0;
   render(now);
   frameCount++;
@@ -158,21 +140,21 @@ function loop(now){
 }
 
 function pointerPosition(event){const r=dom.stage.getBoundingClientRect();return {x:(event.clientX-r.left)/r.width,y:(event.clientY-r.top)/r.height};}
-dom.stage.addEventListener('pointerdown',(event)=>{const p=pointerPosition(event);if(current===0&&renderMode!=='artwork'){startleAt(sim,p.x,p.y);}else disturbPond(sim,p.x,p.y,event.shiftKey?1.4:.8);});
-dom.stage.addEventListener('dblclick',(event)=>{const p=pointerPosition(event);feedPond(sim,p.x,p.y);dom.hint.textContent='FOOD DESCENDS · WATCH THEM RISE';setTimeout(()=>{dom.hint.textContent='CLICK A FISH TO STARTLE · DOUBLE CLICK TO FEED';},2200);});
+dom.stage.addEventListener('pointerdown',(event)=>{const p=pointerPosition(event);if(current===0&&renderMode!=='artwork')startleAt(sim,p.x,p.y);});
+dom.stage.addEventListener('dblclick',(event)=>{if(current!==0||renderMode==='artwork')return;const p=pointerPosition(event);feedPond(sim,p.x,p.y);dom.hint.textContent='FOOD DESCENDS · WATCH THEM RISE';setTimeout(()=>{dom.hint.textContent='CLICK A FISH TO STARTLE · DOUBLE CLICK TO FEED';},2200);});
 dom.backButton.addEventListener('click',showCollection);
 document.querySelector('#pause-button').addEventListener('click',()=>{sim.paused=!sim.paused;document.querySelector('#pause-button').textContent=sim.paused?'▶':'Ⅱ';});
-document.querySelector('#feed-button').addEventListener('click',()=>feedPond(sim));
+document.querySelector('#feed-button').addEventListener('click',()=>{if(current===0&&renderMode!=='artwork')feedPond(sim);});
 document.querySelector('#weather-button').addEventListener('click',()=>{weatherIndex=(weatherIndex+1)%weather.length;sim.weather=weather[weatherIndex];document.querySelector('#weather-button').textContent=`WEATHER: ${sim.weather.toUpperCase()}`;});
 document.querySelector('#speed-range').addEventListener('input',(event)=>{sim.speed=Number(event.target.value);});
 document.querySelector('#fullscreen-button').addEventListener('click',()=>document.documentElement.requestFullscreen?.());
-document.querySelector('#capture-button').addEventListener('click',()=>{const link=document.createElement('a');link.download=`living-canvas-${artworks[current].code.toLowerCase()}.png`;link.href=renderMode==='artwork'?dom.poster.src:(renderMode==='realistic'?(current===0?dom.scene:composite):dom.ascii).toDataURL('image/png');link.click();});
+document.querySelector('#capture-button').addEventListener('click',()=>{const link=document.createElement('a');link.download=`living-canvas-${artworks[current].code.toLowerCase()}.png`;link.href=renderMode==='artwork'?dom.poster.src:(renderMode==='realistic'?dom.scene:dom.ascii).toDataURL('image/png');link.click();});
 document.querySelectorAll('.mode-button').forEach((button)=>button.addEventListener('click',()=>setMode(button.dataset.mode)));
 window.addEventListener('resize',resize);
 if(window.ResizeObserver)new ResizeObserver(resize).observe(dom.stage);
 rebuildNav();
 selectArtwork(0,{open:false});
-setMode('realistic');
+setMode('cinematic');
 resize();
 requestAnimationFrame(loop);
 

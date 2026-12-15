@@ -130,3 +130,6 @@ input[type="range"] { width: 75px; accent-color: var(--accent); }
 
 /* Living painting keeps the artwork dominant, without stretching its composition. */
 .exhibition{grid-template-columns:1fr;gap:12px;padding-top:22px}.artwork-copy{max-width:760px;padding-bottom:0}.artwork-copy h2{font-size:clamp(24px,3vw,40px);margin-bottom:8px}.artwork-copy h2 em{display:inline;margin-left:10px}.artwork-copy>p:last-child{font-size:14px}.stage{aspect-ratio:16/10;max-height:76vh}.stage.realistic #scene-canvas{display:block}.stage-hint{background:rgba(0,15,12,.35);padding:5px}.stage-caption{font-size:10px}
+
+/* All animated studies use the scene canvas; the old generic water layer is retired. */
+.stage #water-canvas{display:none!important}.stage{background:#071b19}.stage-caption,.stage-hint{pointer-events:none}.stage.realistic #scene-canvas{display:block}.stage.artwork-mode #scene-canvas{display:none}.stage.ascii-only #scene-canvas{display:none}.stage.ascii-only #ascii-canvas{display:block}.artwork-copy h2{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.02em}.artwork-copy h2 em{font-size:.77em;color:#d7b87a}.stage:fullscreen{width:100%;height:100%;max-height:none;aspect-ratio:auto}
