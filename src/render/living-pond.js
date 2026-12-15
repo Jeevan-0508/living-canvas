@@ -2,7 +2,7 @@
 const TAU=Math.PI*2, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 let cache=null;
-function oval(c,x,y,rx,ry,angle,fill){c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),angle,0,TAU);c.fillStyle=fill;c.fill()}
+function oval(c,x,y,rx,ry,angle,fill){if(typeof angle==='string'){const color=angle;angle=typeof fill==='number'?fill:0;fill=color;}c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),angle,0,TAU);c.fillStyle=fill;c.fill()}
 function background(w,h,seed){
  const b=document.createElement('canvas');b.width=w;b.height=h;const c=b.getContext('2d');
  const g=c.createRadialGradient(w*.62,h*.27,0,w*.5,h*.45,w*.72);g.addColorStop(0,'#527c50');g.addColorStop(.27,'#275e49');g.addColorStop(.62,'#16463b');g.addColorStop(1,'#082b2a');c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -82,11 +82,19 @@ function makeFishTexture(f){
  for(const side of [-1,1]){const y=110+side*22;oval(c,499,y,4.7,3.8,'#5c5442');oval(c,500,y,3.1,3.1,'#17221d');oval(c,501,y-1,1,1,'#fff6d8');c.beginPath();c.moveTo(521,110+side*7);c.quadraticCurveTo(531,110+side*13,537,110+side*10);c.strokeStyle='rgba(239,217,177,.68)';c.lineWidth=1.5;c.stroke()}
  fishTextures.set(key,cv);return cv;
 }
+// Draw each deforming fish as one composited layer. No alpha seams between body strips.
+const swimBuffers=new Map();
 function paintKoi(c,f,w,h){
- const img=makeFishTexture(f),len=Math.min(f.length*w*1.34,h*.32),s=len/440,agitated=f.fear>0?1.55:1;
+ const img=makeFishTexture(f),len=Math.min(f.length*w*1.34,h*.32),s=len/440;
+ let b=swimBuffers.get(f.id);if(!b){b=document.createElement('canvas');b.width=640;b.height=290;swimBuffers.set(f.id,b)}
+ const q=b.getContext('2d');q.clearRect(0,0,640,290);
+ const panic=clamp((f.fear||0)/1.6,0,1),amplitude=9+f.speed*90+panic*9,turn=clamp(f.turnVelocity||0,-1.2,1.2);
+ for(let x=0;x<620;x+=14){
+  const t=clamp((430-x)/430,0,1),y=amplitude*t*t*Math.sin(f.phase-t*3.1)+turn*13*t*t,sw=Math.min(15,620-x);
+  q.drawImage(img,x,0,sw,220,x+10,y+35,sw,220);
+ }
  c.save();c.translate(f.x*w,f.y*h);c.rotate(f.heading);c.scale(s,s);c.globalAlpha=.99-f.depth*.15;
- for(let x=0;x<620;x+=18){const t=clamp((430-x)/430,0,1),y=agitated*(19*t*t*Math.sin(f.phase-t*3.1)+5*t*t*Math.sin(f.phase*.45)),sw=Math.min(19,620-x);c.drawImage(img,x,0,sw,220,x-330,y-110,sw,220)}
- c.restore();
+ c.drawImage(b,-340,-145);c.restore();
 }
 function drawSmall(c,e,w,h,time){
  const r=Math.min(w,h)*.014;c.save();c.translate(e.x*w,e.y*h);c.rotate(e.heading);
@@ -96,31 +104,48 @@ function drawSmall(c,e,w,h,time){
 }
 function plantLeaf(c,x,y,r,a){c.save();c.translate(x,y);c.rotate(a);c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-r*.75,-r*.4,-r*.55,-r*1.1,0,-r*1.6);c.bezierCurveTo(r*.65,-r*1.0,r*.65,-r*.35,0,0);const g=c.createLinearGradient(-r,0,r,-r);g.addColorStop(0,'rgba(34,91,46,.80)');g.addColorStop(1,'rgba(153,177,82,.73)');c.fillStyle=g;c.fill();c.beginPath();c.moveTo(0,0);c.lineTo(0,-r*1.4);c.strokeStyle='rgba(218,226,137,.20)';c.lineWidth=.7;c.stroke();c.restore()}
 let gardenOverlay=null;
-function garden(c,w,h,seed){
+function garden(c,w,h,seed,time=0){
  if(!gardenOverlay||gardenOverlay.width!==w||gardenOverlay.height!==h||gardenOverlay.seed!==seed){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const q=cv.getContext('2d'),s=Math.min(w,h);
  for(let k=0;k<11;k++){const x=k<6?hash(k*11+seed)*w*.22:w*(.78+hash(k*11+seed)*.22),len=s*(.24+hash(k*7)*.32),r=s*.10;
  q.beginPath();for(let j=0;j<=40;j++){const t=j/40,xx=x+Math.sin(t*5+k)*r*.64,yy=t*len;j?q.lineTo(xx,yy):q.moveTo(xx,yy)}q.strokeStyle='rgba(129,166,83,.63)';q.lineWidth=1.5;q.stroke();
  for(let j=1;j<16;j++){const t=j/16,xx=x+Math.sin(t*5+k)*r*.64,yy=t*len;plantLeaf(q,xx,yy,s*(.015+hash(k*17+j)*.014),(j%2?1:-1)*1.1+Math.sin(t*5)*.24)}}
  for(let k=0;k<24;k++){const side=k%2,x=(side?1:0)*w+(side?-1:1)*hash(k*5)*w*.085,y=hash(k*13)*h;for(let j=0;j<4;j++)plantLeaf(q,x+(j-2)*s*.018,y,s*(.022+hash(k*7)*.022),j*.85+k)}
  gardenOverlay={width:w,height:h,seed,canvas:cv}}
- c.drawImage(gardenOverlay.canvas,0,0,w,h);
+ c.drawImage(gardenOverlay.canvas,Math.sin(time*.25)*1.5,Math.cos(time*.19)*1.2,w,h);
+}
+
+// Cache ornate vegetation and caustics; only their gentle drift is animated.
+let padSprites=new Map(),lightCache=null;
+function paintedPad(c,x,y,r,rot,flower){
+ const k=Math.round(r)+':'+flower;let a=padSprites.get(k);
+ if(!a){const R=Math.max(5,Math.round(r)),d=Math.ceil(R*2.7);a=document.createElement('canvas');a.width=a.height=d;lily(a.getContext('2d'),d/2,d/2,R,0,flower);padSprites.set(k,a);if(padSprites.size>48)padSprites.delete(padSprites.keys().next().value)}
+ c.save();c.translate(x,y);c.rotate(rot);const size=r*2.7;c.drawImage(a,-size/2,-size/2,size,size);c.restore()
+}
+function waterLight(c,w,h,seed,time){
+ if(!lightCache||lightCache.w!==w||lightCache.h!==h||lightCache.seed!==seed){
+  const b=document.createElement('canvas');b.width=w;b.height=h;const q=b.getContext('2d'),s=Math.min(w,h);
+  for(let k=0;k<37;k++){
+   const x=hash(k*13.9+seed)*w,y=hash(k*23.1+seed)*h,R=s*(.035+hash(k*7.9)*.11);
+   const g=q.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,'rgba(188,227,144,.085)');g.addColorStop(1,'rgba(139,214,129,0)');q.fillStyle=g;q.fillRect(x-R,y-R,2*R,2*R);
+   q.beginPath();for(let j=0;j<=32;j++){const a=j/32*TAU,z=R*(.75+.17*Math.sin(a*3+k)+.12*Math.cos(a*5+k)),xx=x+Math.cos(a)*z,yy=y+Math.sin(a)*z*.48;j?q.lineTo(xx,yy):q.moveTo(xx,yy)}q.strokeStyle='rgba(155,215,145,.05)';q.lineWidth=1.5;q.stroke()
+  }
+  lightCache={w,h,seed,canvas:b};
+ }
+ c.save();c.globalAlpha=.76+.12*Math.sin(time*.25);c.globalCompositeOperation='screen';c.drawImage(lightCache.canvas,Math.sin(time*.12)*3,Math.cos(time*.16)*2,w,h);c.restore();
 }
 
 export function drawLivingPond(c,sim,time,w,h){
  if(!cache||cache.width!==w||cache.height!==h||cache.seed!==sim.seed)cache={width:w,height:h,seed:sim.seed,canvas:background(w,h,sim.seed)};
  c.drawImage(cache.canvas,0,0,w,h);
- // Soft caustic ribbons from intersecting wave fields. Full scene remains visible.
- c.save();c.globalCompositeOperation='screen';const scale=w/1000;
- for(let k=0;k<13;k++){const y0=(k-2)*h/11;for(let pass=0;pass<2;pass++){c.beginPath();for(let x=-15;x<=w+15;x+=7){const y=y0+Math.sin(x*.014/scale+k*.83+time*.38)*h*.045+Math.sin(x*.034/scale-k*.6-time*.23)*h*.023; x===-15?c.moveTo(x,y):c.lineTo(x,y)}c.strokeStyle=pass?'rgba(177,223,150,.035)':'rgba(113,181,135,.04)';c.lineWidth=(pass?1.1:5)*scale;c.stroke()}}
- c.restore();
+ const scale=w/1000;waterLight(c,w,h,sim.seed,time);
  for(const f of [...sim.fish].sort((a,b)=>b.depth-a.depth))paintKoi(c,f,w,h);
  // Surface current, glints and expanding interaction ripples sit above the fish.
  c.save();c.globalCompositeOperation='screen';for(let j=0;j<24;j++){const x=hash(j*5.7+sim.seed)*w,y=hash(j*11.3+sim.seed)*h,phase=time*.32+j;const rx=(12+hash(j*4)*38)*scale;c.beginPath();c.ellipse(x+Math.sin(phase)*8*scale,y+Math.cos(phase)*5*scale,rx,rx*.27,-.23,phase,phase+1.8);c.strokeStyle='rgba(134,228,203,'+(.03+.08*(1+Math.sin(phase))*.5)+')';c.lineWidth=1.1*scale;c.stroke()}
  for(const r of sim.ripples){c.beginPath();c.ellipse(r.x*w,r.y*h,Math.max(1,r.radius*w),Math.max(1,r.radius*w*.62),0,0,TAU);c.strokeStyle='rgba(198,255,223,'+Math.max(0,.52*(1-r.age/3.8))+')';c.lineWidth=1.7*scale;c.stroke()}c.restore();
  for(const e of sim.creatures||[])drawSmall(c,e,w,h,time);
  const pads=[[.04,.04,.14,0],[.13,.13,.075,1],[.10,.32,.10,1],[.03,.68,.12,0],[.17,.92,.11,1],[.88,.08,.105,1],[.95,.28,.08,1],[.98,.43,.12,0],[.91,.86,.14,1],[.75,.98,.08,0]];
- for(let j=0;j<pads.length;j++){const p=pads[j],r=p[2]*Math.min(w,h);lily(c,p[0]*w+Math.sin(time*.15+j)*2,p[1]*h+Math.cos(time*.12+j)*2,r,j*1.8+Math.sin(time*.1+j)*.04,p[3])}
- garden(c,w,h,sim.seed);
+ for(let j=0;j<pads.length;j++){const p=pads[j],r=p[2]*Math.min(w,h);paintedPad(c,p[0]*w+Math.sin(time*.15+j)*2,p[1]*h+Math.cos(time*.12+j)*2,r,j*1.8+Math.sin(time*.1+j)*.04,p[3])}
+ garden(c,w,h,sim.seed,time);
  for(let j=0;j<24;j++){const x=((hash(j*13+sim.seed)+time*.001)%1)*w,y=((hash(j*17)+time*.002)%1)*h;oval(c,x,y,2.4*scale,1.2*scale,time*.1+j,j%3?'rgba(226,177,113,.57)':'rgba(242,211,198,.65)')}
  for(const f of sim.foods)oval(c,f.x*w,f.y*h,2.5*scale,2*scale,0,'#e1ba76');
  if(sim.weather==='rain'||sim.weather==='snow'){for(let j=0;j<85;j++){const x=(hash(j*19)*w+time*19)%w,y=(hash(j*29)*h+time*(sim.weather==='rain'?150:18))%h;if(sim.weather==='snow')oval(c,x,y,1.7*scale,1.7*scale,0,'rgba(240,250,240,.7)');else {c.beginPath();c.moveTo(x,y);c.lineTo(x-3*scale,y+8*scale);c.strokeStyle='rgba(200,245,230,.24)';c.lineWidth=scale;c.stroke()}}}

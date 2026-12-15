@@ -41,3 +41,6 @@ See [`docs/architecture.md`](docs/architecture.md), [`docs/acceptance.md`](docs/
 ## Living Painting renderer
 
 KOI defaults to the interactive Canvas2D Living Painting mode. It uses a cached procedural pond bed, layered caustic ribbons, 42-sample deformable fish geometry, stable body pigments, translucent paired fins, scales, lily pads, flowers, surface glints and interactive ripples. Cinematic ASCII is now a hybrid overlay that retains underlying color and geometry; Pure ASCII remains character-only. The static Artwork mode is explicitly separate. Other gallery works retain their previous implementation. This renderer is a procedural illustration, not photorealistic fluid simulation. Browser visual quality and frame rate require further verification.
+
+### Cinematic Pixel (v8)
+Cinematic mode now samples the finished animated painting into a real square-pixel grid, upscales with nearest-neighbor sampling and draws a fine cached grid. It updates every display frame without a per-cell readback/text loop. Pure ASCII remains character-only. Fish use independent waypoints, damped steering and predictive edge/neighbor avoidance, with direct-click startle and smooth recovery. Water lights, plants and lily pads are cached. These are stylized procedural illustrations, not photorealistic ecological models.

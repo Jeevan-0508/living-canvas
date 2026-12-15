@@ -1,8 +1,8 @@
-import { createPondSimulation, stepPond, disturbPond, feedPond, startleAt } from './sim/pond.js?v=7';
+import { createPondSimulation, stepPond, disturbPond, feedPond, startleAt } from './sim/pond.js?v=8';
 import { createWaterRenderer } from './render/webgl.js';
 import { drawScene } from './render/scene.js';
-import { drawLivingPond } from './render/living-pond.js?v=7';
-import { createAsciiRenderer } from './render/ascii.js?v=7';
+import { drawLivingPond } from './render/living-pond.js?v=8';
+import { createAsciiRenderer } from './render/ascii.js?v=8';
 
 const artworks = [
   { code:'KOI', title:'The Living Pond', scene:'EMERALD SANCTUARY', description:'A quiet Japanese pond where articulated koi, water, weather and light compose themselves in real time.', seed:2401, palette:[.1,.34,.27], preview:'./public/assets/gallery/koi.png', status:'FLAGSHIP WORK' },
@@ -30,6 +30,7 @@ const ascii = createAsciiRenderer(dom.ascii);
 const ctx = dom.scene.getContext('2d');
 const composite = document.createElement('canvas');
 const compositeCtx = composite.getContext('2d');
+let prevFish=null,prevCreatures=null;
 let width=0,height=0,dpr=1,last=performance.now(),accumulator=0,frameCount=0,fpsTime=performance.now(),fps=60,asciiFrame=0;
 
 function rebuildNav(){
@@ -73,7 +74,8 @@ function selectArtwork(index,{open=true}={}){
   const art=artworks[current];
   sim=createPondSimulation({seed:art.seed,count:current===0?4:7});
   sim.weather=weather[weatherIndex];
-  if(current===0){sim.fish.forEach((f,i)=>{f.length=[.125,.105,.093,.115][i];f.x=[.59,.34,.72,.44][i];f.y=[.35,.61,.58,.43][i];f.heading=[2.1,-.8,2.8,.4][i];f.targetHeading=f.heading;f.depth=.12+i*.1;f.depthTarget=f.depth;f.speed=f.temperament.cruise;});}
+  if(current===0){sim.fish.forEach((f,i)=>{f.length=[.125,.105,.093,.115][i];f.x=[.30,.68,.39,.73][i];f.y=[.30,.34,.72,.69][i];f.heading=[2.1,-.8,2.8,.4][i];f.targetHeading=f.heading;f.wanderHeading=f.heading;f.depth=.12+i*.1;f.depthTarget=f.depth;f.speed=f.temperament.cruise;});}
+  prevFish=null;prevCreatures=null;accumulator=0;
   dom.title.innerHTML=`${art.code} <em>/ ${art.title}</em>`;
   dom.desc.textContent=art.description;
   dom.index.textContent=`${String(index+1).padStart(2,'0')} — ${art.status}`;
@@ -93,7 +95,7 @@ function resize(){
   const rect=dom.stage.getBoundingClientRect();
   width=Math.max(1,Math.floor(rect.width));
   height=Math.max(1,Math.floor(rect.height));
-  dpr=Math.min(1.25,window.devicePixelRatio||1);sim.aspect=width/height;
+  dpr=Math.max(.5,Math.min(1.15,window.devicePixelRatio||1,1440/width,900/height));sim.aspect=width/height;
   dom.water.width=dom.scene.width=dom.ascii.width=Math.floor(width*dpr);
   dom.water.height=dom.scene.height=dom.ascii.height=Math.floor(height*dpr);
   water.resize(width,height,dpr);
@@ -108,33 +110,45 @@ function setMode(mode){
   dom.stage.classList.toggle('realistic',mode==='realistic');
   dom.stage.classList.toggle('ascii-only',mode==='cinematic'||mode==='pure');
   document.querySelectorAll('.mode-button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
-  dom.quality.textContent=mode==='artwork'?'CURATED ARTWORK':mode==='realistic'?'LIVING PAINTING':mode==='pure'?'PURE ASCII':'CINEMATIC ASCII';
-  dom.hint.textContent=mode==='artwork'?'CURATED IMAGE · SELECT LIVING PAINTING OR ASCII TO ENTER LIVE MODE':'CLICK A FISH TO STARTLE · DOUBLE CLICK TO FEED';
+  dom.quality.textContent=mode==='artwork'?'CURATED ARTWORK':mode==='realistic'?'LIVING PAINTING':mode==='pure'?'PURE ASCII':'CINEMATIC PIXEL';
+  dom.hint.textContent=mode==='artwork'?'CURATED IMAGE · SELECT LIVING PAINTING OR PIXEL TO ENTER LIVE MODE':'CLICK A FISH TO STARTLE · DOUBLE CLICK TO FEED';
   dom.stage.setAttribute('aria-label',mode==='artwork'?'Curated artwork poster. Select Living Painting or an ASCII mode to enter the live pond.':'Interactive procedural koi pond. Click to disturb the water; double click to feed the fish.');
 }
 
+function interpolate(before,after,alpha){
+ if(!before||before.length!==after.length)return after;
+ return after.map((f,i)=>{const p=before[i];return {...f,x:p.x+(f.x-p.x)*alpha,y:p.y+(f.y-p.y)*alpha,heading:p.heading+Math.atan2(Math.sin(f.heading-p.heading),Math.cos(f.heading-p.heading))*alpha,phase:p.phase+(f.phase-p.phase)*alpha}});
+}
 function render(now){
   if(width<=1||height<=1||!composite.width||!composite.height)return;
   if(renderMode==='artwork')return;
   const art=artworks[current];
   if(current!==0)water.render(sim.time,sim,art.palette);
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  if(current===0)drawLivingPond(ctx,sim,sim.time,width,height);else drawScene(ctx,sim,sim.time,width,height,{index:current});
-  compositeCtx.setTransform(1,0,0,1,0,0);
-  compositeCtx.clearRect(0,0,composite.width,composite.height);
-  if(current!==0)compositeCtx.drawImage(dom.water,0,0,composite.width,composite.height);
-  compositeCtx.drawImage(dom.scene,0,0,composite.width,composite.height);
-  asciiFrame=(asciiFrame+1)%3;
-  if(renderMode!=='realistic'&&asciiFrame===0)ascii.render(composite,renderMode==='pure'?'pure':'cinematic');
+  const alpha=sim.paused?1:Math.max(0,Math.min(1,accumulator*60));
+  if(current===0){
+   const view={...sim,fish:interpolate(prevFish,sim.fish,alpha),creatures:interpolate(prevCreatures,sim.creatures,alpha)};
+   drawLivingPond(ctx,view,sim.time,width,height);
+  }else drawScene(ctx,sim,sim.time,width,height,{index:current});
+  let source=dom.scene;
+  if(current!==0){
+   compositeCtx.setTransform(1,0,0,1,0,0);
+   compositeCtx.clearRect(0,0,composite.width,composite.height);
+   compositeCtx.drawImage(dom.water,0,0,composite.width,composite.height);
+   compositeCtx.drawImage(dom.scene,0,0,composite.width,composite.height);source=composite;
+  }
+  // Cinematic pixels update with every displayed animation frame, not every third.
+  if(renderMode==='cinematic')ascii.render(source,'cinematic');
+  if(renderMode==='pure'){asciiFrame=(asciiFrame+1)%2;if(asciiFrame===0)ascii.render(source,'pure');}
 }
 
 function loop(now){
   if(dom.detailView.hidden){last=now;accumulator=0;requestAnimationFrame(loop);return;}
-  const delta=Math.min(.1,(now-last)/1000);
+  const delta=Math.min(.18,Math.max(0,(now-last)/1000));
   last=now;
-  accumulator+=renderMode==='artwork'?0:delta;
+  accumulator+=renderMode==='artwork'||sim.paused?0:delta;
   let steps=0;
-  while(accumulator>=1/60&&steps<8){stepPond(sim,1/60);accumulator-=1/60;steps++;}
+  while(accumulator>=1/60&&steps<12){if(current===0){prevFish=sim.fish.map(f=>({x:f.x,y:f.y,heading:f.heading,phase:f.phase}));prevCreatures=sim.creatures.map(f=>({x:f.x,y:f.y,heading:f.heading,phase:f.phase}));}stepPond(sim,1/60);accumulator-=1/60;steps++;}
   if(accumulator>1/15)accumulator=0;
   render(now);
   frameCount++;
@@ -152,7 +166,7 @@ document.querySelector('#feed-button').addEventListener('click',()=>feedPond(sim
 document.querySelector('#weather-button').addEventListener('click',()=>{weatherIndex=(weatherIndex+1)%weather.length;sim.weather=weather[weatherIndex];document.querySelector('#weather-button').textContent=`WEATHER: ${sim.weather.toUpperCase()}`;});
 document.querySelector('#speed-range').addEventListener('input',(event)=>{sim.speed=Number(event.target.value);});
 document.querySelector('#fullscreen-button').addEventListener('click',()=>document.documentElement.requestFullscreen?.());
-document.querySelector('#capture-button').addEventListener('click',()=>{const link=document.createElement('a');link.download=`living-canvas-${artworks[current].code.toLowerCase()}.png`;link.href=renderMode==='artwork'?dom.poster.src:(renderMode==='realistic'?composite:dom.ascii).toDataURL('image/png');link.click();});
+document.querySelector('#capture-button').addEventListener('click',()=>{const link=document.createElement('a');link.download=`living-canvas-${artworks[current].code.toLowerCase()}.png`;link.href=renderMode==='artwork'?dom.poster.src:(renderMode==='realistic'?(current===0?dom.scene:composite):dom.ascii).toDataURL('image/png');link.click();});
 document.querySelectorAll('.mode-button').forEach((button)=>button.addEventListener('click',()=>setMode(button.dataset.mode)));
 window.addEventListener('resize',resize);
 if(window.ResizeObserver)new ResizeObserver(resize).observe(dom.stage);
