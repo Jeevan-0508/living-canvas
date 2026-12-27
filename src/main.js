@@ -80,6 +80,7 @@ function selectArtwork(index,{open=true}={}){
   dom.sceneLabel.textContent=art.scene;
   dom.seed.textContent=art.seed;
   dom.agents.textContent=current===0?`${sim.fish.length} KOI · ${sim.creatures.length} SMALL CREATURES`:current===2?`${sim.creatures.length} ORGANISM AGENTS`:'AMBIENT ART STUDY';
+  document.querySelector('#open-studio').href='./studio/?gallery=1&art='+encodeURIComponent(art.code.toLowerCase());
   dom.poster.src=art.preview;
   dom.poster.alt=`${art.code} — ${art.title}`;
   document.title=`LIVING//CANVAS — ${art.code} / ${art.title}`;
