@@ -50,3 +50,15 @@ The KOI renderer now uses a textured, layered painting with procedurally generat
 
 ## Full-composition cinematic refinement (v10)
 All eight source posters are square (1254×1254). Illustrated studies now use their native square presentation with centered contain fitting, no camera crop or pan. The animated koi painting retains its wide presentation. The cinematic pipeline adds bounded, subtle luminance edge enhancement at the pixel-grid resolution, a finer pixel grid and scene-specific contrast. ABYSS jellyfish follow continuous bounded paths. See [v10 visual audit](docs/artwork-audit-v10.md).
+
+## AETHER Studio
+
+The creative workspace in [studio/](studio/) extends LIVING//CANVAS without replacing its gallery or simulation. Open **AETHER Studio** in the gallery, or choose **Edit poster in Studio** on an artwork. The editor uses the source poster, not the underlying live simulation.
+
+- Three additional original AETHER landscapes, plus all eight original LIVING//CANVAS posters.
+- Import local images; adjust atmosphere, color, camera, framing and loop timing.
+- Save and reopen browser-local editable projects; import/export portable .aether files.
+- Export PNG/JPG, browser-supported MP4/WebM video, or self-contained animated HTML.
+- Install as a browser app where supported. Animated desktop playback requires a compatible wallpaper manager.
+
+Run `npm run serve` and open `http://localhost:4173/studio/?gallery=1`. See [studio documentation](docs/aether-studio.md).
